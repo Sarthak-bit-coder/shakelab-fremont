@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "experiment": "node tools/experiment.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

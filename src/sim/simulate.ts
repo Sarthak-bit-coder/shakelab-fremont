@@ -50,6 +50,7 @@ export function simulate(b: Building, record: Pick<GroundRecord, 'acc' | 'sample
     baseShear, // N
     roofAcceleration: a.map((row, n) => row[roof] + ground[n]), // absolute, as a sensor on the roof reads it
     isolatorDisplacement: slabU, // m, zero unless isolated
+    damperStroke: b.fix === 'tmd' ? u.map((row) => row[roof + 1] - row[roof]) : slabU.map(() => 0), // m, damper relative to roof
   }
 }
 

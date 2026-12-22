@@ -31,6 +31,30 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 - The JSON peaks are up to 6% below the stated PGA (worst: 0853a, 1.106 g against 1.173 g), because averaging sample pairs clips peaks. The PGA test allows for this.
 - The roof damper gives 0.80% here; the prototype gave about 0.9%.
 
-**Next:** Milestone 2, a command-line run of all fixes and all records at 1x and 2x, saved as JSON.
-
 **Technologies:** TypeScript, React, Vite, uPlot, Vitest, Claude Code.
+
+## Milestone 2: experiment (done, December 22, 2026)
+
+**Command:** `npm run experiment` runs 5 cases on 16 records at 1x and 2x, prints the tables and writes `results/experiment.json`.
+
+**Results** (14 ground records, 1x). The ratio is first-story peak drift divided by the soft building's, on the same record:
+
+| Case | Median ratio | Range |
+|---|---|---|
+| Regular building | 0.30 | 0.19 to 0.53 |
+| First-floor retrofit | 0.37 | 0.23 to 0.69 |
+| Roof damper | 0.82 | 0.63 to 0.97 |
+| Base isolation | 0.19 | 0.06 to 0.77 |
+
+- In the soft building, story 1 drifts 4.1 to 4.7 times as much as story 2.
+- The retrofit beats the roof damper on all 14 records.
+- Isolation gives the lowest drift on 12 of 14. The retrofit wins on both Sunnyvale records (4053a, 4053c).
+
+**Physical checks**
+- Sunnyvale moves the isolators 25.5 to 27.9 cm; the other ground records give 1.8 to 15.6 cm. This is real: the record is strong near 3 s, close to the 2.5 s isolated period. A separate one-mass calculation agrees within about 7%.
+- The retrofit raises peak roof acceleration on 7 of 14 records (2261a: 0.29 g to 0.44 g). A stiffer building drifts less but can shake its contents harder.
+- The damper travels up to 16.6 cm relative to the roof at 1x (2803a), so it needs room.
+- The model is linear, so 2x doubles every number. Large drifts at 2x show demand, not what a real building would do.
+- The VA roof records (0853a, 0853c) are in the file but aren't ground motion: they already include that building's own motion. They are left out of the summary, and the site should not offer them as ground input.
+
+**Next:** Milestone 3, the Palo Alto VA validation.
