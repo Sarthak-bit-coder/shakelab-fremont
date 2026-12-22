@@ -57,4 +57,32 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 - The model is linear, so 2x doubles every number. Large drifts at 2x show demand, not what a real building would do.
 - The VA roof records (0853a, 0853c) are in the file but aren't ground motion: they already include that building's own motion. They are left out of the summary, and the site should not offer them as ground input.
 
-**Next:** Milestone 3, the Palo Alto VA validation.
+## Milestone 3: Palo Alto VA validation (done, December 22, 2026)
+
+**Command:** `npm run validate` fits the model, prints the scores and writes `results/validation.json`. The page plots both directions.
+
+**Method:** Welch transfer function from basement to roof (1024-sample Hann windows, half overlapping). A 7-story uniform building is fitted to the gain curve between 0.8 and 2 Hz, then driven with the basement record.
+
+| | 302° (0605a to 0853a, main pair) | 212° (0605c to 0853c) |
+|---|---|---|
+| Measured gain peak | 1.27 Hz, 12.1 times | 1.46 Hz, 8.2 times |
+| Fitted model | 1.35 Hz, 4.5% damping | 1.49 Hz, 6% damping |
+| Correlation with real roof | 0.56 | 0.79 |
+| RMS error (0% perfect, 100% = predicting no motion) | 84% | 62% |
+| Peak roof acceleration, predicted / measured | 0.61 g / 1.11 g | 0.56 g / 0.82 g |
+| "Roof moves like the basement" guess, RMS error | 81% | 83% |
+
+**What this shows**
+- The first-mode frequency and damping are plausible, and the 212° direction is predicted fairly well.
+- In the 302° direction the time history is no better than the simple guess. Do not claim that the model is validated there.
+- The model underpredicts peak roof acceleration by 45% (302°) and 32% (212°).
+- It misses most at short periods (0.1 to 0.5 s). The real roof also amplifies motion near 2.2 Hz, where a uniform model has no mode; twisting or uneven stories are possible causes, not proven ones.
+- Using one direction's fit on the other gives RMS errors of 87 to 89%.
+
+**Decisions and challenges**
+- The peak position depends on the window: 1.27 to 1.37 Hz (302°) and 1.32 to 1.46 Hz (212°). The quick check's 1.37 Hz appears in both directions with 512-sample windows.
+- At 1.27 Hz the 302° basement has only about 7% of the band's average power, so the gain there is unreliable. The fit weights each frequency by basement power. This changed the result very little (unweighted: 1.34 Hz, 3.5%).
+- The recorders were triggered separately, so predictions are shifted to the best match within 0.5 s (5 samples and 1 sample).
+- The same earthquake is used to fit and to score, so this is a check, not an independent test.
+
+**Next:** Milestone 4, the "Shake it" section.
