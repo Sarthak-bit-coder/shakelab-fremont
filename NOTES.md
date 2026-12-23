@@ -85,4 +85,23 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 - The recorders were triggered separately, so predictions are shifted to the best match within 0.5 s (5 samples and 1 sample).
 - The same earthquake is used to fit and to score, so this is a check, not an independent test.
 
-**Next:** Milestone 4, the "Shake it" section.
+## Milestone 4: "Shake it" (done, December 22, 2026)
+
+**Command:** `npm run dev`, then open http://localhost:5173.
+
+**Built:** an animated side view (Canvas 2D) with stories colored by peak drift so far, drift readings as numbers, a ruler in true centimeters, and controls for the soft first story, its stiffness, the fix, stories, record and strength. Below it are the ground motion and drift plots with a moving time marker, and the model's limits.
+
+**Decisions**
+- The page opens on the regular building, so switching on "Soft first story" is the visible change.
+- A new setting jumps to 3 s before the strongest drift. With reduced motion, the page starts paused at that moment.
+- Sway is drawn up to 30 times larger than life. The factor drops when the building would leave the picture, and the page always states it.
+- Color reaches full strength at 1.5% drift. It is a visual scale, not a damage limit.
+- The VA roof records are not offered as ground motion.
+- Simulations run on the main page, not in a Web Worker: a settings change took about 0.1 s. Milestone 5 needs the worker, because it runs every fix at once.
+
+**Checked:** 1280 px and 375 px widths, all four fixes, 1 and 6 stories, 3x strength, keyboard use, reduced motion. Playback runs in real time at 60 frames per second.
+
+**Open issues**
+- At 3x on Sunnyvale the isolated base would slide about 91 cm, and the drawn pads stretch flat. A real isolator could not do this.
+
+**Next:** Milestone 5: Compare fixes, How it works, the soft-story facts and For teachers.

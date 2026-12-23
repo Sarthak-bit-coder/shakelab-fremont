@@ -10,6 +10,7 @@
 |---|---|---|
 | React, React DOM | MIT | Page |
 | uPlot | MIT | Charts |
+| Barlow (@fontsource/barlow) | OFL-1.1 | Typeface |
 | Vite, @vitejs/plugin-react | MIT | Build |
 | Vitest | MIT | Tests |
 | TypeScript | Apache-2.0 | Language |
