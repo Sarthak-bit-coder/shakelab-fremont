@@ -16,17 +16,52 @@ body {
 }
 header,
 main,
-footer {
+footer,
+.loading {
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 1rem;
 }
+.loading {
+  padding-top: 2rem;
+}
+html {
+  scroll-padding-top: 4rem;
+}
 header {
+  position: sticky;
+  top: 0;
+  z-index: 200; /* above the charts' own layers */
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 1.25rem;
-  padding-block: 0.9rem 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  max-width: none;
+  padding-inline: max(1rem, (100% - 1088px) / 2);
+  background: var(--paper);
+}
+.name {
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+header a:hover {
+  text-decoration: underline;
+}
+nav {
+  display: flex;
+  gap: 1.25rem;
+  overflow-x: auto;
+}
+nav a {
+  flex: none;
 }
 h1,
 h2,
@@ -34,19 +69,93 @@ h3 {
   margin: 0;
   font-weight: 600;
   line-height: 1.15;
+  text-wrap: balance;
 }
 h1 {
-  font-size: 1.75rem;
+  font-size: clamp(2.125rem, 4.4vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
 }
 h2 {
-  font-size: 1.5rem;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+h3 {
+  margin: 2.5rem 0 0.4rem;
+  font-size: 1.25rem;
 }
 p {
   margin: 0;
   max-width: 72ch;
 }
+p + p,
+ul + p,
+.scroll + p {
+  margin-top: 0.75rem;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
 section + section {
-  margin-top: 4rem;
+  margin-top: 6.5rem;
+}
+.lead {
+  margin: 0.4rem 0 1.25rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.lead + p {
+  margin-top: 0;
+}
+
+/* First screen */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 3rem;
+  padding-top: 2rem;
+}
+.intro p {
+  margin-top: 1.25rem;
+  font-size: 1.1875rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+div.actions {
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pair figure {
+  margin: 0;
+}
+.pair canvas {
+  display: block;
+  width: 100%;
+  height: 400px;
+}
+.pair figcaption {
+  padding: 0.5rem 0.25rem 0;
+  text-align: center;
+}
+.pair strong {
+  display: block;
+  font-size: 1.5rem;
+}
+.pair-note {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 footer {
   margin-block: 3rem 2rem;
@@ -57,14 +166,6 @@ footer {
   outline-offset: 3px;
 }
 
-/* The heading names the section for screen readers; the experiment itself is the first thing to see. */
-#shake-title {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
 .bench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
@@ -152,8 +253,10 @@ small {
   margin-top: 0.4rem;
 }
 
-button {
+button,
+.button {
   min-height: 44px;
+  padding: 0 1.1rem;
   font: inherit;
   font-weight: 600;
   color: #fff;
@@ -162,8 +265,26 @@ button {
   border-radius: 3px;
   cursor: pointer;
 }
-button:hover {
+button:hover,
+.button:hover {
   background: #21505f;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+button.quiet {
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--steel);
+}
+button.quiet:hover {
+  background: var(--panel);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 input[type='range'] {
   width: 100%;
@@ -245,6 +366,9 @@ legend {
   margin-block: 1.5rem;
   font-size: 1.1875rem;
 }
+.limits p + p {
+  margin-top: 0;
+}
 .limits {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
@@ -259,25 +383,236 @@ legend {
 }
 .u-legend {
   margin: 0;
+  font: inherit;
   font-size: 0.9375rem;
+}
+.u-legend th,
+.u-legend td {
+  padding: 0 0.25rem;
+  font-weight: 400;
+  border: 0;
 }
 .marker {
   position: absolute;
   inset: 0 auto 0 0;
   width: 2px;
   margin-left: -1px;
-  background: #c83a16;
+  background: var(--ink);
 }
 
+/* Tables, small charts and reading sections */
+.scroll {
+  overflow-x: auto;
+  margin-block: 1.25rem;
+}
+table {
+  border-collapse: collapse;
+  text-align: left;
+}
+caption {
+  padding-bottom: 0.4rem;
+  text-align: left;
+  font-weight: 600;
+}
+th,
+td {
+  padding: 0.5rem 2rem 0.5rem 0;
+  vertical-align: top;
+  border-bottom: 1px solid #c3d1d3;
+}
+td {
+  white-space: nowrap;
+}
+tbody th {
+  font-weight: 400;
+}
+thead th {
+  vertical-align: bottom;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 1.75rem 2.5rem;
+  margin-block: 1.25rem 2.5rem;
+}
+.busy {
+  opacity: 0.55;
+}
+figure {
+  margin: 0;
+}
+figcaption {
+  font-weight: 600;
+}
+.options ol {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.options li {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr 3.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 28px;
+}
+.options li strong {
+  text-align: right;
+}
+.bar-space {
+  height: 18px;
+  border-left: 2px solid var(--ink);
+}
+.bar-space span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border: 1px solid var(--steel);
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 0 2rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 1.5rem;
+}
+.row legend {
+  margin-bottom: 0.2rem;
+}
+.prose {
+  max-width: 72ch;
+}
+ol.prose,
+ul {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.prose li + li {
+  margin-top: 0.4rem;
+}
+.notice {
+  margin-top: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--panel);
+  border-radius: 3px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin-block: 0.75rem 1rem;
+}
+.fields input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  padding: 0 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--steel);
+  border-radius: 3px;
+}
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 3rem;
+}
+.step h3 {
+  margin-top: 1.75rem;
+}
+.equation {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 8rem));
+  text-align: center;
+}
+.modes strong {
+  display: block;
+}
+.modes svg {
+  display: block;
+  width: 100%;
+  fill: var(--ink);
+}
+.modes polyline,
+.modes path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.modes .rest {
+  stroke: var(--steel);
+  stroke-width: 1;
+}
+.two:has(.modes) {
+  row-gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.plan {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.plan h3 {
+  margin: 0;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The menu needs a second line here, so it scrolls away instead of covering the headings */
+@media (max-width: 960px) {
+  header {
+    position: static;
+  }
+  html {
+    scroll-padding-top: 1rem;
+  }
+}
 @media (max-width: 820px) {
-  .bench {
+  .bench,
+  .home,
+  .step {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .home {
+    gap: 2rem;
+    padding-top: 1rem;
   }
 }
 @media (max-width: 520px) {
   .stage {
     grid-template-columns: minmax(0, 1fr) 7.5rem;
     height: 360px;
+  }
+  .pair canvas {
+    height: 300px;
+  }
+  th,
+  td {
+    padding-right: 1rem;
   }
   .gauges {
     padding-left: 0.6rem;

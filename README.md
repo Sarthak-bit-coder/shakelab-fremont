@@ -1,8 +1,60 @@
 # ShakeLab Fremont
 
-A browser lab that shakes a model building with ground motion recorded in Fremont, California, during the 1989 Loma Prieta earthquake. It asks how much a soft first story concentrates damage, and which fix reduces it.
+A free earthquake lab in the browser. It shakes a model apartment building with motion recorded in Fremont, California, during the 1989 Loma Prieta earthquake. It shows where the building bends and which fix helps.
 
-Work in progress: the simulation core and its tests are done. The model is linear, so it shows drift demand, not collapse. It is a teaching tool, not engineering advice.
+**Try it:** https://sarthak-bit-coder.github.io/shakelab-fremont/
+
+![First screen: two buildings in the same shaking, one with walls and one with parking on the first floor](docs/screenshots/1-home-desktop.png)
+
+## Problem
+
+Fremont sits on the Hayward Fault. USGS reports a 33% chance of a magnitude 6.7 or larger earthquake on it within 30 years, as calculated in 2014. Many older apartment buildings have a soft story: a first floor opened up for parking, and much less stiff than the floors above. Fremont's municipal code (chapter 15.75) requires apartment owners to fix these buildings. Few people get to see why.
+
+**Question:** how much does a soft first story concentrate drift, and which fix reduces it most: a stronger first floor, a damper on the roof, or base isolation?
+
+## Results
+
+Drift is how far a story leans, divided by its height. These are peak first-story drifts for the standard 3-story building.
+
+| | Fremont record 2261c | Change against no fix, median of 14 records |
+|---|---|---|
+| Regular building | 0.31% | 70% less |
+| Soft first story, no fix | 1.03% | |
+| Stronger first floor | 0.35% | 62% less |
+| Roof damper | 0.80% | 18% less |
+| Base isolation | 0.11% | 81% less |
+
+- The stronger first floor beat the roof damper on 14 of 14 records.
+- Base isolation was lowest on 12 of 14, but the base slides up to 28 cm (Sunnyvale) and needs that much room.
+- The stronger first floor has a cost: it raised peak roof acceleration on 7 of 14 records.
+
+## Method
+
+Each floor is a mass and each story is a spring. The equation of motion is `M u'' + C u' + K u = -M r a_g(t)`, solved with Newmark's average acceleration method. Damping is Rayleigh, 5% in the first two modes. The roof damper uses Den Hartog's formulas. The solver, eigen-solver (Jacobi) and FFT are written from scratch in `src/sim/`. The site's "How it works" section explains each equation.
+
+## Validation
+
+- **Tests:** 49 automated tests compare the code with known answers, such as free vibration, steady-state response, energy balance and hand-calculated modes.
+- **Real building:** the model received the 1989 basement motion of the Palo Alto VA Hospital and predicted the roof.
+
+| Direction | 302° | 212° |
+|---|---|---|
+| Correlation with the real roof | 0.56 | 0.79 |
+| Error over time | 84% | 62% |
+| Error of guessing "the roof moves like the basement" | 81% | 83% |
+| Peak roof acceleration, model / real | 0.61 g / 1.17 g | 0.56 g / 0.84 g |
+
+The model beats the simple guess in one direction and not in the other, and it underestimates the peak in both. The same earthquake was used to fit and to test, so this is a check, not proof.
+
+- **Physical model:** Phone Lab measures a small model's natural frequency with a phone and compares it with the same solver's prediction. It finds the known frequency of made-up test signals within 1%. Trials with a physical model have not been done yet.
+
+## Limits
+
+- The model is linear. Real buildings crack and yield. It shows drift demand, not whether a building would collapse.
+- Masses and stiffnesses are round numbers, not measurements of a Fremont building.
+- It leaves out twisting, vertical motion, soil, and gravity's extra push on a leaning building.
+- A scaled record is a what-if. It is not a prediction of a Hayward Fault earthquake.
+- This is a teaching tool, not engineering advice. Ask a licensed engineer about a real building.
 
 ## Run it
 
@@ -10,8 +62,13 @@ Needs Node.js 22.18 or later.
 
 ```
 npm install
-npm run dev
+npm run dev          # open http://localhost:5173
 npm test
+npm run experiment   # every fix and record, saved to results/experiment.json
+npm run validate     # Palo Alto VA check, saved to results/validation.json
+npm run build        # static site in dist/
 ```
 
-Sources and libraries are in [CREDITS.md](CREDITS.md).
+Pushing to `main` runs the tests and publishes the site to GitHub Pages (`.github/workflows/pages.yml`). To use Vercel instead, import the repository there and keep its Vite defaults.
+
+Sources, libraries and the AI disclosure are in [CREDITS.md](CREDITS.md). Progress and decisions are in [NOTES.md](NOTES.md).

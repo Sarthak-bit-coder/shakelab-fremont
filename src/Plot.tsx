@@ -20,6 +20,8 @@ interface PlotProps {
   minRange?: number
   /** Dashed reference lines at plus and minus each value. */
   guides?: number[]
+  /** Labeled vertical lines, for example a building's natural period. */
+  marks?: { x: number; label: string }[]
   /** Receives a function that moves the time marker. */
   onMarker?: (move: (x: number) => void) => void
 }
@@ -28,7 +30,7 @@ const FONT = '13px Barlow, sans-serif'
 const INK = '#12303a'
 const GRID = { stroke: '#d3dfe0', width: 1 }
 
-export function Plot({ title, xLabel = 'Time (s)', yLabel, height = 200, lines, data, minRange, guides, onMarker }: PlotProps) {
+export function Plot({ title, xLabel = 'Time (s)', yLabel, height = 200, lines, data, minRange, guides, marks, onMarker }: PlotProps) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const box = ref.current!
@@ -37,8 +39,7 @@ export function Plot({ title, xLabel = 'Time (s)', yLabel, height = 200, lines, 
       {
         width: box.clientWidth,
         height,
-        legend: { show: lines.length > 1, live: false },
-        cursor: { show: false },
+        cursor: { drag: { x: false, y: false }, points: { size: 8 } }, // hover shows the values in the legend
         scales: {
           x: { time: false },
           y: minRange
@@ -54,7 +55,10 @@ export function Plot({ title, xLabel = 'Time (s)', yLabel, height = 200, lines, 
           { ...axis, label: xLabel, size: 34 },
           { ...axis, label: yLabel, size: 46 },
         ],
-        series: [{ label: xLabel }, ...lines.map((line) => ({ width: 1.5, points: { show: false }, ...line }))],
+        series: [
+          { label: xLabel, value: (_, x) => x?.toFixed(2) ?? '' },
+          ...lines.map((line) => ({ width: 2, value: (_: uPlot, y: number | null) => y?.toFixed(2) ?? '', points: { show: false }, ...line })),
+        ],
         hooks: {
           draw: [
             (u) => {
@@ -70,6 +74,21 @@ export function Plot({ title, xLabel = 'Time (s)', yLabel, height = 200, lines, 
                 ctx.lineTo(bbox.left + bbox.width, y)
                 ctx.stroke()
               }
+              ctx.setLineDash([])
+              ctx.fillStyle = INK
+              ctx.font = `${13 * devicePixelRatio}px Barlow, sans-serif`
+              ctx.textBaseline = 'top'
+              marks?.forEach(({ x, label }, i) => {
+                const left = u.valToPos(x, 'x', true)
+                const y = bbox.top + (4 + i * 17) * devicePixelRatio // one line each, so close labels don't collide
+                ctx.beginPath()
+                ctx.moveTo(left, y)
+                ctx.lineTo(left, bbox.top + bbox.height)
+                ctx.stroke()
+                const flip = left + ctx.measureText(label).width + 8 * devicePixelRatio > bbox.left + bbox.width
+                ctx.textAlign = flip ? 'right' : 'left'
+                ctx.fillText(label, left + (flip ? -5 : 5) * devicePixelRatio, y)
+              })
               ctx.restore()
             },
           ],
@@ -94,7 +113,7 @@ export function Plot({ title, xLabel = 'Time (s)', yLabel, height = 200, lines, 
       resize.disconnect()
       plot.destroy()
     }
-  }, [title, xLabel, yLabel, height, lines, data, minRange, guides, onMarker])
+  }, [title, xLabel, yLabel, height, lines, data, minRange, guides, marks, onMarker])
   return (
     <figure className="plot">
       <figcaption>{title}</figcaption>

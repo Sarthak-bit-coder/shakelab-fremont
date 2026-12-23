@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type uPlot from 'uplot'
 import { Plot, type Line } from './Plot.tsx'
 import { buildModel, modes, type Building, type Fix } from './sim/building.ts'
+import { usePlayback, wantsMotion } from './playback.ts'
+import { runBuilding, sceneAt } from './run.ts'
+import { percent, place, RETROFIT, strength, type Settings } from './settings.ts'
 import { DEFAULTS, DRIFT_GUIDES, FIXES as FIX_DEFAULTS } from './sim/config.ts'
-import { peak, simulate, type GroundRecord } from './sim/simulate.ts'
+import { peak, type GroundRecord } from './sim/simulate.ts'
 import { drawStage, driftColor, STAGE } from './stage.ts'
 
 const FIXES: { value: Fix; label: string }[] = [
@@ -15,52 +18,35 @@ const FIXES: { value: Fix; label: string }[] = [
 const GROUND_LINE: Line[] = [{ label: 'Ground', stroke: '#12303a' }]
 const STORY_LINES: Line[] = [
   { label: 'Story 1', stroke: '#12303a', width: 2.5 },
-  { label: 'Story 2', stroke: '#2f7488', dash: [8, 4] },
-  { label: 'Story 3', stroke: '#6b8f2a', dash: [3, 3] },
-  { label: 'Story 4', stroke: '#7a5aa0', dash: [10, 3, 3, 3] },
-  { label: 'Story 5', stroke: '#4a78c2', dash: [5, 2] },
-  { label: 'Story 6', stroke: '#8a6d1f', dash: [1, 3] },
+  { label: 'Story 2', stroke: '#257de0', dash: [8, 4] },
+  { label: 'Story 3', stroke: '#9a6b00', dash: [3, 3] },
+  { label: 'Story 4', stroke: '#008a5e', dash: [10, 3, 3, 3] },
+  { label: 'Story 5', stroke: '#6a4ce2', dash: [5, 2] },
+  { label: 'Story 6', stroke: '#b03a86', dash: [1, 3] },
 ]
 const GUIDES_PCT = DRIFT_GUIDES.map((g) => g * 100)
 const GAUGE_MAX = 0.03
 const LEAD_IN = 3 // s of playback before the strongest drift
-const percent = (drift: number) => `${(drift * 100).toFixed(2)}%`
-const city = (record: GroundRecord) => record.name.split(',')[0].replace(/ (City Hall|VA Hospital).*/, '')
 
-export function ShakeIt({ records }: { records: GroundRecord[] }) {
-  // The VA roof records include that building's own motion, so they can't stand in for the ground.
-  const stations = useMemo(() => records.filter((r) => !r.id.startsWith('0853')), [records])
-  const [recordId, setRecordId] = useState('2261c')
-  const [scale, setScale] = useState(1)
-  const [stories, setStories] = useState(DEFAULTS.stories)
+interface Props {
+  stations: GroundRecord[]
+  settings: Settings
+  change: (part: Partial<Settings>) => void
+}
+
+export function ShakeIt({ stations, settings, change }: Props) {
+  const { record, scale, stories, softFactor } = settings
+  const places = useMemo(() => [...new Set(stations.map((r) => r.name))], [stations])
   const [soft, setSoft] = useState(false)
-  const [softFactor, setSoftFactor] = useState(DEFAULTS.softFactor)
   const [fix, setFix] = useState<Fix>('none')
-  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const record = stations.find((r) => r.id === recordId)!
+  const [playing, setPlaying] = useState(wantsMotion)
 
   const run = useMemo(() => {
     const building: Building = { ...DEFAULTS, stories, softFactor: soft ? softFactor : 1, fix }
-    const r = simulate(building, record, scale)
-    // Sway of each floor = base sway plus every story drift below it
-    const sway: number[][] = []
-    r.drift.forEach((drift, i) =>
-      sway.push(drift.map((d, n) => d * building.storyHeight + (i === 0 ? r.isolatorDisplacement[n] : sway[i - 1][n]))),
-    )
-    const peakSoFar = r.drift.map((drift) => {
-      let highest = 0
-      return drift.map((d) => (highest = Math.max(highest, Math.abs(d))))
-    })
-    const worst = r.peakDrift.indexOf(Math.max(...r.peakDrift))
-    const strongest = r.drift[worst].findIndex((d) => Math.abs(d) === r.peakDrift[worst]) * r.dt
+    const r = runBuilding(building, record, scale)
     const time = r.ground.map((_, n) => n * r.dt)
     return {
       ...r,
-      sway,
-      peakSoFar,
-      strongest,
-      duration: time[time.length - 1],
-      maxSway: Math.max(...sway.map(peak)),
       period: (2 * Math.PI) / modes(buildModel(building))[0].omega,
       groundData: [time, r.ground] as uPlot.AlignedData,
       driftData: [time, ...r.drift.map((d) => d.map((x) => x * 100))] as uPlot.AlignedData,
@@ -82,18 +68,9 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
   const show = useCallback(
     (t: number) => {
       time.current = t
-      const n = Math.min(run.ground.length - 1, Math.round(t / run.dt))
-      const peakDrift = run.peakSoFar.map((p) => p[n])
-      const floors = run.sway.map((s) => s[n])
-      const times = drawStage(canvas.current!, {
-        floors,
-        base: run.isolatorDisplacement[n],
-        damper: fix === 'tmd' ? floors[floors.length - 1] + run.damperStroke[n] : null,
-        peakDrift,
-        maxSway: run.maxSway,
-        soft,
-        fix,
-      })
+      const scene = sceneAt(run, t)
+      const { peakDrift } = scene
+      const times = drawStage(canvas.current!, scene)
       zoom.current!.textContent = `${times}×`
       peakDrift.forEach((d, i) => {
         const row = gauges.current!.children[peakDrift.length - 1 - i] as HTMLElement
@@ -106,7 +83,7 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
       clock.current!.textContent = `${t.toFixed(1)} s`
       for (const move of Object.values(markers.current)) move(t)
     },
-    [run, fix, soft],
+    [run],
   )
 
   // New settings: play into the strongest shaking, or show that moment if paused.
@@ -118,24 +95,13 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
     return () => resize.disconnect()
   }, [run, show])
 
-  useEffect(() => {
-    if (!playing) return
-    let last = performance.now()
-    let frame = requestAnimationFrame(function tick(now) {
-      // A hidden tab stops frames; don't jump ahead when it comes back
-      const t = time.current + Math.min(0.1, Math.max(0, now - last) / 1000)
-      last = now
-      show(t > run.duration ? 0 : t)
-      frame = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [playing, run, show])
+  usePlayback(canvas, playing, time, [0, run.duration], show)
 
   const stiffness = !soft
     ? 'normal'
     : fix === 'retrofit' && softFactor < FIX_DEFAULTS.retrofitSoftFactor
-      ? `${Math.round(softFactor * 100)}%, raised to ${FIX_DEFAULTS.retrofitSoftFactor * 100}%`
-      : `${Math.round(softFactor * 100)}% of normal`
+      ? `${percent(softFactor, 0)}, raised to ${RETROFIT}`
+      : `${percent(softFactor, 0)} of normal`
   const travel =
     fix === 'isolation'
       ? ` The base slides up to ${(peak(run.isolatorDisplacement) * 100).toFixed(1)} cm, so it needs that much clear space around it.`
@@ -144,8 +110,9 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
         : ''
 
   return (
-    <section className="shake" aria-labelledby="shake-title">
-      <h2 id="shake-title">Shake it</h2>
+    <section id="shake">
+      <h2>Shake it</h2>
+      <p className="lead">Switch on “Soft first story” and watch the drift pile into the first floor. Then try a fix.</p>
       <div className="bench">
         <div className="view">
           <p className="ruler-label">Roof sway (cm)</p>
@@ -214,7 +181,7 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
               step={0.05}
               value={softFactor}
               disabled={!soft}
-              onChange={(e) => setSoftFactor(Number(e.target.value))}
+              onChange={(e) => change({ softFactor: Number(e.target.value) })}
             />
           </label>
           <fieldset>
@@ -230,15 +197,21 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
             <span>
               Stories <output>{stories}</output>
             </span>
-            <input type="range" min={1} max={6} value={stories} onChange={(e) => setStories(Number(e.target.value))} />
+            <input type="range" min={1} max={6} value={stories} onChange={(e) => change({ stories: Number(e.target.value) })} />
           </label>
           <label>
             <span>Recorded shaking</span>
-            <select value={recordId} onChange={(e) => setRecordId(e.target.value)}>
-              {stations.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}, {r.component_deg}° ({r.pga_g} g)
-                </option>
+            <select value={record.id} onChange={(e) => change({ record: stations.find((r) => r.id === e.target.value)! })}>
+              {places.map((name) => (
+                <optgroup key={name} label={name}>
+                  {stations
+                    .filter((r) => r.name === name)
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {place(r)}, {r.component_deg}° direction, peak {r.pga_g} g
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -246,9 +219,9 @@ export function ShakeIt({ records }: { records: GroundRecord[] }) {
             <span>
               Shaking strength <output>{scale}×</output>
             </span>
-            <input type="range" min={1} max={3} step={0.25} value={scale} onChange={(e) => setScale(Number(e.target.value))} />
+            <input type="range" min={1} max={3} step={0.25} value={scale} onChange={(e) => change({ scale: Number(e.target.value) })} />
             <small>
-              Loma Prieta {city(record)} record{scale === 1 ? ', as recorded' : ` scaled by ${scale}`}
+              Loma Prieta {place(record)} record, {strength(scale)}
             </small>
           </label>
         </form>

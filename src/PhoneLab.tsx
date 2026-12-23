@@ -1,0 +1,257 @@
+import { useMemo, useRef, useState } from 'react'
+import type uPlot from 'uplot'
+import { Plot, type Line } from './Plot.tsx'
+import { percent } from './settings.ts'
+import { analyzeTap, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal, type Sample, type TapResult } from './sim/phone.ts'
+
+const SECONDS = 10
+const LINE: Line[] = [{ label: 'Acceleration (m/s²)', stroke: '#12303a' }]
+const SPECTRUM: Line[] = [{ label: 'Strength (1 = strongest)', stroke: '#12303a' }]
+const TEST = { frequencyHz: 4.7, damping: 0.03 }
+type Kind = 'regular' | 'soft'
+interface Trial {
+  kind: Kind
+  frequencyHz: number
+  damping: number
+}
+interface Reading extends TapResult {
+  test: boolean
+}
+const FIELDS = [
+  ['lower', 'Lower floor mass (g)'],
+  ['upper', 'Top floor mass, with the phone (g)'],
+  ['weight', 'Hanging weight in the pull test (g)'],
+  ['regular', 'Regular model: top moved (mm)'],
+  ['soft', 'Soft model: top moved (mm)'],
+] as const
+
+// iPhones ask for permission first; other browsers don't have this function
+const Motion = globalThis.DeviceMotionEvent as (typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> }) | undefined
+
+export function PhoneLab() {
+  const [measured, setMeasured] = useState<Record<string, string>>({})
+  const [kind, setKind] = useState<Kind>('regular')
+  const [trials, setTrials] = useState<Trial[]>([])
+  const [reading, setReading] = useState<Reading | null>(null)
+  const [left, setLeft] = useState(0) // s of recording left
+  const [problem, setProblem] = useState('')
+  const file = useRef<HTMLInputElement>(null)
+
+  const analyze = (samples: Sample[], test: boolean) => {
+    try {
+      const result = analyzeTap(samples)
+      setReading({ ...result, test })
+      setProblem('')
+      if (!test) setTrials((t) => [...t, { kind, frequencyHz: result.frequencyHz, damping: result.damping }])
+    } catch (error) {
+      setReading(null)
+      setProblem((error as Error).message)
+    }
+  }
+
+  const record = async () => {
+    setProblem('')
+    if (!window.isSecureContext || !Motion) return setProblem('This browser can’t read a motion sensor. Open the site on a phone, or upload a CSV recording.')
+    try {
+      // Must be the first thing awaited, or an iPhone no longer counts it as part of the click
+      if (Motion.requestPermission && (await Motion.requestPermission()) !== 'granted')
+        return setProblem('Motion access is off. Allow it when your phone asks, or upload a CSV recording.')
+    } catch {
+      return setProblem('Your phone didn’t allow motion access. Reload the page and try again, or upload a CSV recording.')
+    }
+    const samples: Sample[] = []
+    const listen = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity
+      if (a?.x != null && a.y != null && a.z != null) samples.push([e.timeStamp / 1000, a.x, a.y, a.z])
+    }
+    window.addEventListener('devicemotion', listen)
+    let seconds = SECONDS
+    setLeft(seconds)
+    const clock = setInterval(() => {
+      seconds--
+      const silent = seconds === SECONDS - 2 && samples.length === 0
+      setLeft(silent ? 0 : seconds)
+      if (seconds > 0 && !silent) return
+      clearInterval(clock)
+      window.removeEventListener('devicemotion', listen)
+      if (silent) setProblem('No motion readings arrived. This device may not have a sensor. Use a phone, or upload a CSV recording.')
+      else analyze(samples, false)
+    }, 1000)
+  }
+
+  const upload = async (chosen: File | undefined) => {
+    if (!chosen) return
+    try {
+      analyze(parseCsv(await chosen.text()), false)
+    } catch (error) {
+      setReading(null)
+      setProblem((error as Error).message)
+    }
+    file.current!.value = '' // lets the same file be chosen again
+  }
+
+  const number = (key: string) => (Number(measured[key]) > 0 ? Number(measured[key]) : null)
+  const predict = (model: Kind): number | null => {
+    const [lower, upper, weight, regular, soft] = FIELDS.map(([key]) => number(key))
+    if (!lower || !upper || !weight || !regular || (model === 'soft' && !soft)) return null
+    try {
+      const top = pullStiffness(weight, regular)
+      return predictFrequency([lower, upper], storyStiffness(top, model === 'soft' ? pullStiffness(weight, soft!) : undefined))
+    } catch {
+      return null
+    }
+  }
+  const predicted = { regular: predict('regular'), soft: predict('soft') }
+  const [regularMm, softMm] = [number('regular'), number('soft')]
+
+  return (
+    <section id="phone">
+      <h2>Phone Lab</h2>
+      <p className="lead">Build a small model, tape a phone to it, and test our math yourself.</p>
+      <ol className="prose">
+        <li>Build a two-story frame about 15 to 20 cm tall, with four equal columns on each story. Build a second one with a weaker first story.</li>
+        <li>Weigh each floor. Weigh the top floor with the phone on it.</li>
+        <li>Clamp the base. Pull the top floor sideways with a hanging weight on a string, and measure how far it moves.</li>
+        <li>Tape the phone flat on the top floor, start a recording, and tap the model once.</li>
+      </ol>
+
+      <h3>Your measurements</h3>
+      <div className="fields">
+        {FIELDS.map(([key, label]) => (
+          <label key={key}>
+            {label}
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              value={measured[key] ?? ''}
+              onChange={(e) => setMeasured((m) => ({ ...m, [key]: e.target.value }))}
+            />
+          </label>
+        ))}
+      </div>
+      <p aria-live="polite">
+        {predicted.regular ? (
+          <>
+            Predicted frequency: regular model <strong>{predicted.regular.toFixed(2)} Hz</strong>
+            {predicted.soft && (
+              <>
+                , soft model <strong>{predicted.soft.toFixed(2)} Hz</strong>
+              </>
+            )}
+            .
+          </>
+        ) : (
+          'Fill in the first four numbers to get a prediction. Add the last one for the soft model.'
+        )}{' '}
+        {regularMm && softMm && softMm <= regularMm
+          ? 'The soft model should move farther than the regular one under the same weight. Check both pull tests.'
+          : ''}
+      </p>
+
+      <h3>Record a tap</h3>
+      <fieldset className="row">
+        <legend>Which model is it?</legend>
+        {(['regular', 'soft'] as const).map((k) => (
+          <label key={k}>
+            <input type="radio" name="model" checked={kind === k} disabled={left > 0} onChange={() => setKind(k)} />
+            {k === 'regular' ? 'Regular' : 'Soft first story'}
+          </label>
+        ))}
+      </fieldset>
+      <div className="actions">
+        <button type="button" disabled={left > 0} onClick={record}>
+          Record for {SECONDS} seconds
+        </button>
+        <button type="button" className="quiet" disabled={left > 0} onClick={() => file.current!.click()}>
+          Upload a CSV
+        </button>
+        <input ref={file} type="file" accept=".csv,.txt,text/csv" hidden onChange={(e) => upload(e.target.files?.[0])} />
+        <button type="button" className="quiet" disabled={left > 0} onClick={() => analyze(testSignal(TEST.frequencyHz, TEST.damping), true)}>
+          Try a made-up signal
+        </button>
+      </div>
+      <p className="note">
+        A CSV needs four columns: time, x, y, z. Your recordings stay on this device and are never uploaded. Reloading the page clears them.
+      </p>
+      <p role="status">{left > 0 && `Recording. Tap the model once, then keep still. ${left} s left.`}</p>
+      {problem && (
+        <p role="alert" className="notice">
+          {problem}
+        </p>
+      )}
+      {reading && (
+        <>
+          <p className="result" aria-live="polite">
+            {reading.test && (
+              <>
+                This signal is made up, with a frequency of {TEST.frequencyHz} Hz and {percent(TEST.damping, 1)} damping. We found:{' '}
+              </>
+            )}
+            <strong>{reading.frequencyHz.toFixed(2)} Hz</strong> with <strong>{percent(reading.damping, 1)}</strong> damping, from {reading.cycles} swings.
+          </p>
+          <ReadingPlots reading={reading} />
+        </>
+      )}
+
+      <h3>Your trials</h3>
+      {trials.length === 0 ? (
+        <p>No trials yet. Record a tap or upload a CSV to add the first one. Aim for five with each model.</p>
+      ) : (
+        <div className="scroll" tabIndex={0} role="group" aria-label="Table of your trials">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Trial</th>
+                <th scope="col">Measured</th>
+                <th scope="col">Predicted</th>
+                <th scope="col">Prediction is off by</th>
+                <th scope="col">Damping</th>
+                <th scope="col">
+                  <span className="hidden">Remove</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {trials.map((t, i) => {
+                const p = predicted[t.kind]
+                return (
+                  <tr key={i}>
+                    <th scope="row">
+                      {i + 1}, {t.kind}
+                    </th>
+                    <td>{t.frequencyHz.toFixed(2)} Hz</td>
+                    <td>{p ? `${p.toFixed(2)} Hz` : 'Needs measurements'}</td>
+                    <td>{p ? `${p >= t.frequencyHz ? '+' : '−'}${percent(Math.abs(p / t.frequencyHz - 1), 0)}` : ''}</td>
+                    <td>{percent(t.damping, 1)}</td>
+                    <td>
+                      <button type="button" className="quiet" aria-label={`Remove trial ${i + 1}`} onClick={() => setTrials((all) => all.filter((_, j) => j !== i))}>
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p>
+        The prediction uses the same solver as the building. It counts each floor as one weight and each story as one spring, so column weight and
+        loose joints will make it differ from your model.
+      </p>
+    </section>
+  )
+}
+
+function ReadingPlots({ reading }: { reading: Reading }) {
+  const ring = useMemo(() => [reading.time, reading.motion] as uPlot.AlignedData, [reading])
+  const spectrum = useMemo(() => [reading.spectrum.frequency, reading.spectrum.size] as uPlot.AlignedData, [reading])
+  return (
+    <div className="two">
+      <Plot title="After the tap" yLabel="Acceleration (m/s²)" lines={LINE} data={ring} />
+      <Plot title="Which frequencies are in it" xLabel="Frequency (Hz)" yLabel="Strength" lines={SPECTRUM} data={spectrum} />
+    </div>
+  )
+}

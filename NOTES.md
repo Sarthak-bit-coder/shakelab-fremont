@@ -69,7 +69,7 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 | Fitted model | 1.35 Hz, 4.5% damping | 1.49 Hz, 6% damping |
 | Correlation with real roof | 0.56 | 0.79 |
 | RMS error (0% perfect, 100% = predicting no motion) | 84% | 62% |
-| Peak roof acceleration, predicted / measured | 0.61 g / 1.17 g | 0.56 g / 0.82 g |
+| Peak roof acceleration, predicted / measured | 0.61 g / 1.17 g | 0.56 g / 0.84 g |
 | "Roof moves like the basement" guess, RMS error | 81% | 83% |
 
 **What this shows**
@@ -80,7 +80,7 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 - Using one direction's fit on the other gives RMS errors of 87 to 89%.
 
 **Decisions and challenges**
-- The peak position depends on the window: 1.27 to 1.37 Hz (302°) and 1.32 to 1.46 Hz (212°). The quick check's 1.37 Hz appears in both directions with 512-sample windows.
+- The peak position depends on the window: 1.27 to 1.37 Hz (302°) and 1.32 to 1.46 Hz (212°). The quick check's 1.37 Hz appears in both directions with 5.12 s windows.
 - At 1.27 Hz the 302° basement has only about 7% of the band's average power, so the gain there is unreliable. The fit weights each frequency by basement power. This changed the result very little (unweighted: 1.34 Hz, 3.5%).
 - The recorders were triggered separately, so predictions are shifted to the best match within 0.5 s (0.045 s and 0.01 s).
 - The same earthquake is used to fit and to score, so this is a check, not an independent test.
@@ -109,3 +109,27 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 ## Full-detail records (December 22, 2026)
 
 The data now keeps every sample of the USGS files (200 per second) instead of averaging pairs. The original download was fetched again with permission, and the old conversion first reproduced the old file byte for byte, so the source is confirmed. All peaks now match the stated PGA to the third decimal, and the PGA test is strict. The conclusions did not change: first-story drifts for record 2261c are the same to two decimals, and the Palo Alto fits are unchanged. The measured roof peak rose from 1.11 to 1.17 g, so the model's miss there is slightly larger than reported before.
+
+## Milestones 5 to 8 (done, December 22, 2026)
+
+**Built**
+- A home screen with a short introduction beside two buildings in the same shaking. This replaces the brief's "experiment first" rule at the user's request; the full experiment is directly below.
+- Compare fixes, with a response spectrum that marks each building's period.
+- The hospital check, rewritten for visitors, with both directions and the model's misses.
+- Phone Lab: phone recording, CSV upload, a made-up test signal, predictions from measured mass and stiffness, and a table of trials.
+- Fremont facts with sources, How it works with equations and mode shapes, and For teachers.
+- `README.md`, `docs/DEVPOST.md`, `docs/VIDEO-SCRIPT.md`, screenshots in `docs/screenshots/`, and a workflow that tests and publishes the site.
+
+**Decisions and challenges**
+- The page used to stay blank for more than 10 seconds, because the hospital check ran before anything was drawn. The slow calculations now run in Web Workers.
+- Chart colors for stories 2 to 6 were replaced, because two of the old ones looked alike to color-blind visitors.
+- Phone Lab finds the soft model's first-story stiffness from two pull tests: the regular model gives the upper story, and springs in a row share the same pull.
+- The made-up signal never enters the table of trials.
+- Isolation is best on 12 of 14 records, so the site doesn't claim that a stronger first floor always wins. It says that it beats the roof damper.
+
+**Checked:** 49 tests; every control in the production build; 375 and 1280 px widths without sideways scrolling; no violations from the automated accessibility check (axe-core, WCAG 2.2 AA rules) at either width; reduced motion; the first keyboard stops; direct links to sections. Phone Lab was tested with made-up signals and simulated sensor readings in a desktop browser.
+
+**Open issues**
+- Phone Lab has not been tried on a real phone.
+- No physical-model trials exist yet. The README and Devpost draft say so.
+- The lesson plan has not been tried in a classroom.
