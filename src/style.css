@@ -40,6 +40,7 @@ header {
   max-width: none;
   padding-inline: max(1rem, (100% - 1088px) / 2);
   background: var(--paper);
+  border-bottom: 1px solid #c3d1d3;
 }
 .name {
   font-weight: 600;
@@ -57,11 +58,25 @@ header a:hover {
 }
 nav {
   display: flex;
-  gap: 1.25rem;
-  overflow-x: auto;
+  gap: 0 1.75rem;
 }
-nav a {
-  flex: none;
+header nav a {
+  border-block: 3px solid transparent;
+  font-weight: 600;
+}
+header nav a:hover,
+header nav a[aria-current] {
+  border-bottom-color: var(--ink);
+  text-decoration: none;
+}
+footer nav {
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 h1,
 h2,
@@ -400,6 +415,32 @@ legend {
   background: var(--ink);
 }
 
+/* Stress test */
+.climb {
+  max-width: 44rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.climb li {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr 4.2rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 36px;
+}
+.climb .track {
+  grid-column: auto;
+  height: 20px;
+  margin: 0;
+}
+.climb li strong {
+  text-align: right;
+}
+.strength strong {
+  font-size: 1.5rem;
+}
+
 /* Tables, small charts and reading sections */
 .scroll {
   overflow-x: auto;
@@ -508,6 +549,9 @@ ul {
   gap: 1rem 1.5rem;
   margin-block: 0.75rem 1rem;
 }
+.fields select {
+  margin-top: 0.25rem;
+}
 .fields input {
   display: block;
   width: 100%;
@@ -582,13 +626,15 @@ ul {
   clip-path: inset(50%);
 }
 
-/* The menu needs a second line here, so it scrolls away instead of covering the headings */
-@media (max-width: 960px) {
+/* The menu needs a second line here. The name scrolls away and only the links stay. */
+@media (max-width: 640px) {
   header {
-    position: static;
+    top: -44px;
   }
-  html {
-    scroll-padding-top: 1rem;
+  header nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
   }
 }
 @media (max-width: 820px) {

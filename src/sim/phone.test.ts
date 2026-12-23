@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { analyzeTap, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal } from './phone.ts'
+import { analyzeTap, columnStiffness, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal } from './phone.ts'
 
 test.each([
   [2.3, 0.02, 60],
@@ -51,4 +51,10 @@ test('turns pull tests into story stiffnesses', () => {
 test('predicts the 2-story frequency from the hand calculation', () => {
   const w2 = ((200 / 0.2) * (3 - Math.sqrt(5))) / 2
   expect(predictFrequency([200, 200], [200, 200])).toBeCloseTo(Math.sqrt(w2) / (2 * Math.PI), 9)
+})
+
+test('finds story stiffness from column size and material', () => {
+  // 4 columns, 10 x 2 mm, 80 mm tall, E = 11 GPa: I = 6.667e-12 m^4, k = 4 * 12 * 11e9 * I / 0.08^3 = 6875 N/m
+  expect(columnStiffness(11e9, 4, 10, 2, 80)).toBeCloseTo(6875, 6)
+  expect(columnStiffness(11e9, 2, 10, 2, 80)).toBeCloseTo(6875 / 2, 6)
 })

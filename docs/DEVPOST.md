@@ -16,7 +16,7 @@ I live in Fremont, on the Hayward Fault. USGS reports a 33% chance of a magnitud
 
 ## What it does
 
-ShakeLab Fremont shakes a model building with real ground motion that USGS recorded in Fremont during the 1989 Loma Prieta earthquake. You switch on a soft first story and watch the drift pile into the first floor. Then you compare three fixes, check the model against a real hospital, and test the math on a small model with your phone.
+ShakeLab Fremont shakes a model building with real ground motion that USGS recorded in Fremont during the 1989 Loma Prieta earthquake. You switch on a soft first story and watch the drift pile into the first floor. You can build it from wood, steel or concrete, and turn the shaking up in a stress test. Then you compare three fixes, check the model against a real hospital, and test the math on a small model with your phone.
 
 ## What I found
 
@@ -25,13 +25,15 @@ ShakeLab Fremont shakes a model building with real ground motion that USGS recor
 - Across 14 recordings, the stronger floor cut drift by a median of 62%, and the damper by 18%. The stronger floor won on all 14.
 - Base isolation cut it by 81%, but the building then slides on its base, up to 28 cm in the worst recording.
 
+- With wood, steel and concrete values, the stronger floor still beat the damper on 13, 13 and 14 of 14 recordings.
+
 ## The science
 
 Each floor is a mass, and each story is a spring. Newton's second law for all floors at once gives M u'' + C u' + K u = -M r a_g(t). I step it through time with Newmark's average acceleration method, find the natural periods with a Jacobi eigen-solver, and tune the damper with Den Hartog's formulas.
 
 ## How I checked it
 
-49 automated tests compare the code with known answers. I also gave the model the 1989 basement motion of the Palo Alto VA Hospital and compared its roof prediction with the real recording. In one direction it did clearly better than a simple guess (62% error against 83%). In the other it did not (84% against 81%). It underestimates the peak in both. The site shows these misses.
+59 automated tests compare the code with known answers. I also gave the model the 1989 basement motion of the Palo Alto VA Hospital and compared its roof prediction with the real recording. In one direction it did clearly better than a simple guess (62% error against 83%). In the other it did not (84% against 81%). It underestimates the peak in both. The site shows these misses.
 
 [Physical model: add your real Phone Lab trials here, or delete this line.]
 
@@ -40,6 +42,7 @@ Each floor is a mass, and each story is a spring. Newton's second law for all fl
 - The first version of the data averaged pairs of samples, which cut the peaks by up to 6%. I rebuilt it from the full USGS files.
 - The hospital's two recorders started at slightly different times, so I had to line them up.
 - The model matched one direction of the hospital much better than the other. I reported both instead of choosing one.
+- I wanted to rank wood, steel and concrete. Then I found that two published period formulas change the order, so the site says not to rank them.
 - The page first stayed blank for about 10 seconds while it calculated. Moving that work to a background worker fixed it.
 
 ## Accomplishments

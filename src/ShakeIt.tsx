@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type uPlot from 'uplot'
 import { Plot, type Line } from './Plot.tsx'
-import { buildModel, modes, type Building, type Fix } from './sim/building.ts'
+import { buildModel, materialBuilding, modes, type Fix } from './sim/building.ts'
+import { MaterialSelect } from './MaterialSelect.tsx'
 import { usePlayback, wantsMotion } from './playback.ts'
 import { runBuilding, sceneAt } from './run.ts'
 import { percent, place, RETROFIT, strength, type Settings } from './settings.ts'
-import { DEFAULTS, DRIFT_GUIDES, FIXES as FIX_DEFAULTS } from './sim/config.ts'
+import { FIXES as FIX_DEFAULTS, MATERIALS } from './sim/config.ts'
 import { peak, type GroundRecord } from './sim/simulate.ts'
 import { drawStage, driftColor, STAGE } from './stage.ts'
 
@@ -24,8 +25,6 @@ const STORY_LINES: Line[] = [
   { label: 'Story 5', stroke: '#6a4ce2', dash: [5, 2] },
   { label: 'Story 6', stroke: '#b03a86', dash: [1, 3] },
 ]
-const GUIDES_PCT = DRIFT_GUIDES.map((g) => g * 100)
-const GAUGE_MAX = 0.03
 const LEAD_IN = 3 // s of playback before the strongest drift
 
 interface Props {
@@ -35,14 +34,17 @@ interface Props {
 }
 
 export function ShakeIt({ stations, settings, change }: Props) {
-  const { record, scale, stories, softFactor } = settings
+  const { record, scale, material, stories, softFactor } = settings
+  const { levels } = MATERIALS[material]
+  const gaugeMax = levels[2] * 1.2
+  const guides = useMemo(() => levels.map((l) => l * 100), [levels])
   const places = useMemo(() => [...new Set(stations.map((r) => r.name))], [stations])
   const [soft, setSoft] = useState(false)
   const [fix, setFix] = useState<Fix>('none')
   const [playing, setPlaying] = useState(wantsMotion)
 
   const run = useMemo(() => {
-    const building: Building = { ...DEFAULTS, stories, softFactor: soft ? softFactor : 1, fix }
+    const building = materialBuilding(material, { stories, softFactor: soft ? softFactor : 1, fix })
     const r = runBuilding(building, record, scale)
     const time = r.ground.map((_, n) => n * r.dt)
     return {
@@ -51,7 +53,7 @@ export function ShakeIt({ stations, settings, change }: Props) {
       groundData: [time, r.ground] as uPlot.AlignedData,
       driftData: [time, ...r.drift.map((d) => d.map((x) => x * 100))] as uPlot.AlignedData,
     }
-  }, [record, scale, stories, soft, softFactor, fix])
+  }, [record, scale, material, stories, soft, softFactor, fix])
   const storyLines = useMemo(() => STORY_LINES.slice(0, stories), [stories])
 
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -76,14 +78,14 @@ export function ShakeIt({ stations, settings, change }: Props) {
         const row = gauges.current!.children[peakDrift.length - 1 - i] as HTMLElement
         row.querySelector('.value')!.textContent = percent(d)
         const bar = row.querySelector<HTMLElement>('.bar')!
-        bar.style.transform = `scaleX(${Math.min(1, d / GAUGE_MAX)})`
+        bar.style.transform = `scaleX(${Math.min(1, d / gaugeMax)})`
         bar.style.background = driftColor(d)
       })
       slider.current!.value = String(t)
       clock.current!.textContent = `${t.toFixed(1)} s`
       for (const move of Object.values(markers.current)) move(t)
     },
-    [run],
+    [run, gaugeMax],
   )
 
   // New settings: play into the strongest shaking, or show that moment if paused.
@@ -134,8 +136,8 @@ export function ShakeIt({ stations, settings, change }: Props) {
                   <span className="value" />
                   <span className="track" aria-hidden="true">
                     <span className="bar" />
-                    {DRIFT_GUIDES.map((g) => (
-                      <i key={g} style={{ left: `${(g / GAUGE_MAX) * 100}%` }} />
+                    {levels.map((g) => (
+                      <i key={g} style={{ left: `${(g / gaugeMax) * 100}%` }} />
                     ))}
                   </span>
                 </li>
@@ -193,6 +195,7 @@ export function ShakeIt({ stations, settings, change }: Props) {
               </label>
             ))}
           </fieldset>
+          <MaterialSelect material={material} change={change} />
           <label>
             <span>
               Stories <output>{stories}</output>
@@ -247,14 +250,15 @@ export function ShakeIt({ stations, settings, change }: Props) {
         data={run.driftData}
         height={230}
         minRange={1.2}
-        guides={GUIDES_PCT}
+        guides={guides}
         onMarker={onDrift}
       />
 
       <div className="limits">
         <p>
-          <strong>Drift</strong> is how far a story’s ceiling moves sideways compared with its floor, divided by the story’s height. The marks at
-          0.5%, 1.5% and 2.5% are illustrative guides to rising damage, not code limits.
+          <strong>Drift</strong> is how far a story’s ceiling moves sideways compared with its floor, divided by the story’s height. The marks at{' '}
+          {levels.map((l) => percent(l, 1)).join(', ')} are {material === 'standard' ? 'illustrative guides to' : 'FEMA’s typical drifts for'} light,
+          serious and severe damage, not code limits.
         </p>
         <p>
           <strong>This model is linear.</strong> Real buildings crack and yield, and this one can’t. It shows how much drift the shaking demands,

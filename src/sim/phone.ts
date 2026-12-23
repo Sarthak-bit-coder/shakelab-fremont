@@ -118,6 +118,13 @@ export function storyStiffness(regularTop: number, softTop?: number): [k1: numbe
   return [1 / flexibility, k2]
 }
 
+/**
+ * Stiffness of one story from the size of its columns, in N/m. A column fixed to a stiff floor at both ends bends into
+ * an S, which takes 12 E I / L^3, with I = width thickness^3 / 12. Sizes in mm; thickness is in the direction it sways.
+ */
+export const columnStiffness = (E: number, columns: number, width: number, thickness: number, height: number) =>
+  (columns * E * (width / 1000) * (thickness / 1000) ** 3) / (height / 1000) ** 3
+
 /** First natural frequency of the 2-story model, from the same eigen-solver as the building. Masses in grams. */
 export function predictFrequency([m1, m2]: [number, number], [k1, k2]: [number, number]): number {
   const [first] = modes({ m: [m1 / 1000, m2 / 1000], K: [[k1 + k2, -k2], [-k2, k2]] })

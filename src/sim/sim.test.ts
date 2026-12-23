@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, test } from 'vitest'
-import { buildModel, denHartog, modes, type Building, type Fix } from './building.ts'
-import { DEFAULTS, FIXES } from './config.ts'
+import { buildModel, denHartog, materialBuilding, modes, type Building, type Fix } from './building.ts'
+import { DEFAULTS, FIXES, MATERIALS } from './config.ts'
 import { invert, multiply } from './linalg.ts'
 import { newmark } from './newmark.ts'
-import { peak, responseSpectrum, simulate, type GroundRecord } from './simulate.ts'
+import { peak, responseSpectrum, simulate, strengthToReach, type GroundRecord } from './simulate.ts'
 
 const { records } = JSON.parse(readFileSync('public/data/loma-prieta-1989.json', 'utf8')) as { records: GroundRecord[] }
 const fremont = records.find((r) => r.id === '2261c')!
@@ -141,5 +141,38 @@ describe('building and fixes', () => {
     const total = DEFAULTS.floorMass * (DEFAULTS.stories + FIXES.slabMassRatio)
     const k = total * ((2 * Math.PI) / FIXES.isolationPeriod) ** 2
     expect(peak(r.baseShear) / (k * peak(r.isolatorDisplacement))).toBeCloseTo(1, 6)
+  })
+})
+
+describe('materials', () => {
+  const record = { acc: Array.from({ length: 400 }, (_, i) => Math.sin(i / 12) * Math.exp(-i / 200)), sampleRateHz: 100 }
+
+  test.each(['wood', 'steel', 'concrete'] as const)('%s has the natural period from its formula at every height', (material) => {
+    const { Ct, power } = MATERIALS[material]
+    for (let stories = 1; stories <= 6; stories++) {
+      const [first] = modes(buildModel(materialBuilding(material, { stories, softFactor: 1 })))
+      expect((2 * Math.PI) / first.omega).toBeCloseTo(Ct * ((stories * 3) / 0.3048) ** power, 9)
+    }
+  })
+
+  test('the standard model is the default building', () => {
+    expect(materialBuilding('standard')).toEqual({ ...DEFAULTS, fix: 'none' })
+  })
+
+  test('twice the mass at the same period keeps the drift and doubles the force', () => {
+    const light = materialBuilding('wood')
+    const a = simulate(light, record)
+    const b = simulate({ ...light, floorMass: 2 * light.floorMass, storyStiffness: 2 * light.storyStiffness }, record)
+    a.peakDrift.forEach((d, i) => expect(b.peakDrift[i] / d).toBeCloseTo(1, 9))
+    expect(peak(b.baseShear) / peak(a.baseShear)).toBeCloseTo(2, 9)
+  })
+
+  test.each(['none', 'retrofit', 'tmd', 'isolation'] as const)('shaking a %s building at the stress-test strength lands on the level', (fix) => {
+    const building = materialBuilding('concrete', { fix })
+    const level = MATERIALS.concrete.levels[1]
+    const { scale, story } = strengthToReach(level, simulate(building, record).peakDrift)
+    const { peakDrift } = simulate(building, record, scale)
+    expect(peakDrift[story - 1]).toBeCloseTo(level, 9)
+    expect(Math.max(...peakDrift)).toBeCloseTo(level, 9)
   })
 })

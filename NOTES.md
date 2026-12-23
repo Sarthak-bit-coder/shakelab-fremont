@@ -133,3 +133,19 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 - Phone Lab has not been tried on a real phone.
 - No physical-model trials exist yet. The README and Devpost draft say so.
 - The lesson plan has not been tried in a classroom.
+
+## Materials, stress test and menu (December 22, 2026)
+
+**Built**
+- Wood, steel and concrete for the building, and craft sticks, basswood or PLA for the small model in Phone Lab. All values and sources are in `src/sim/config.ts`.
+- A stress test that raises the recording until a story reaches the material's "serious" drift. The model is linear, so the strength is the drift level divided by the drift at 1x. A test confirms it by shaking the building at that strength.
+- A menu with four links that marks the current section. The footer links to every section.
+
+**Decisions**
+- The round-number building stays the default, so earlier results still hold.
+- Damping is 5% for every material. FEMA 356 allows 10% for wood only where cross walls tie the floors together, and an open parking level has none.
+- The site doesn't rank the materials. With FEMA's wood period (Ct = 0.060) the soft wood building drifts 0.86%; with the value for other buildings (0.020) it drifts 0.34%. That changes the order.
+- Changing the mass and stiffness together leaves the drift alone, so the assumed floor area only affects the forces.
+- The stress test stops at 10 times the recording. A linear model says nothing useful beyond that.
+
+**Checked:** 59 tests; every material and fix in the production build; hand calculation for the column stiffness; automated accessibility check at 1280 and 375 px.

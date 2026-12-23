@@ -42,6 +42,9 @@ export function Validation({ records }: { records: GroundRecord[] }) {
       <h2>Is the model right?</h2>
       <p className="lead">It gets the building’s rhythm about right. It underestimates how hard the roof shakes.</p>
       <p>
+        Below is a check against a real building. You can also <a href="#phone">test the math yourself in Phone Lab</a>.
+      </p>
+      <p>
         In 1989, instruments recorded both the basement and the roof of the Palo Alto VA Hospital. We gave our model the basement motion, asked it to
         predict the roof, and compared that with the real roof. The model is a plain 7-story building with equal stories. We chose its natural
         frequency and damping to match how much the real building amplified each frequency.

@@ -2489,5 +2489,37 @@
    "isolatorDisplacementM": 0.3486,
    "damperStrokeM": 0
   }
- ]
+ ],
+ "materials": {
+  "wood": {
+   "fremontDrift1Pct": {
+    "regular": 0.724,
+    "soft": 0.8621,
+    "retrofit": 0.696,
+    "tmd": 0.8004,
+    "isolation": 0.3358
+   },
+   "retrofitBeatsDamper": 13
+  },
+  "steel": {
+   "fremontDrift1Pct": {
+    "regular": 0.3474,
+    "soft": 0.982,
+    "retrofit": 0.5015,
+    "tmd": 0.8962,
+    "isolation": 0.1528
+   },
+   "retrofitBeatsDamper": 13
+  },
+  "concrete": {
+   "fremontDrift1Pct": {
+    "regular": 0.2247,
+    "soft": 0.6907,
+    "retrofit": 0.2232,
+    "tmd": 0.5963,
+    "isolation": 0.07853
+   },
+   "retrofitBeatsDamper": 14
+  }
+ }
 }

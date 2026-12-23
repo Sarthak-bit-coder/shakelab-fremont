@@ -65,3 +65,12 @@ export function responseSpectrum(acc: number[], sampleRateHz: number, periods: n
     return w * w * peak(u.map((row) => row[0]))
   })
 }
+
+/**
+ * Stress test: how many times stronger the recording must be before a story first reaches `level`, and which story.
+ * The model is linear, so drift grows in step with the shaking, and one run at 1x gives the answer.
+ */
+export function strengthToReach(level: number, peakDrift: number[]) {
+  const highest = Math.max(...peakDrift)
+  return { scale: level / highest, story: peakDrift.indexOf(highest) + 1 }
+}

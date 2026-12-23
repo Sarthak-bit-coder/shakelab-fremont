@@ -7,23 +7,17 @@ import { Compare } from './Compare.tsx'
 import { Fremont } from './Fremont.tsx'
 import { Home } from './Home.tsx'
 import { HowItWorks } from './HowItWorks.tsx'
+import { AllSections, Menu } from './Menu.tsx'
 import { PhoneLab } from './PhoneLab.tsx'
 import type { Settings } from './settings.ts'
 import { ShakeIt } from './ShakeIt.tsx'
+import { materialBuilding } from './sim/building.ts'
 import { DEFAULTS } from './sim/config.ts'
 import type { GroundRecord } from './sim/simulate.ts'
+import { Stress } from './Stress.tsx'
 import { Teachers } from './Teachers.tsx'
+import { useWorker } from './useWorker.ts'
 import { Validation } from './Validation.tsx'
-
-const SECTIONS = [
-  ['shake', 'Shake it'],
-  ['compare', 'Compare fixes'],
-  ['check', 'Is it right?'],
-  ['phone', 'Phone Lab'],
-  ['fremont', 'In Fremont'],
-  ['how', 'How it works'],
-  ['teachers', 'For teachers'],
-]
 
 function App({ records, citation }: { records: GroundRecord[]; citation: string }) {
   // The VA roof records include that building's own motion, so they can't stand in for the ground.
@@ -32,30 +26,28 @@ function App({ records, citation }: { records: GroundRecord[]; citation: string 
   const [settings, setSettings] = useState<Settings>({
     record: fremont,
     scale: 1,
+    material: 'standard',
     stories: DEFAULTS.stories,
     softFactor: DEFAULTS.softFactor,
   })
+  const change = (part: Partial<Settings>) => setSettings((s) => ({ ...s, ...part }))
+  const { record, scale, material, stories, softFactor } = settings
+  const job = useMemo(
+    () => ({ building: materialBuilding(material, { stories, softFactor }), record, scale }),
+    [record, scale, material, stories, softFactor],
+  )
+  const comparison = useWorker('compare', job)
   // The sections don't exist until the records load, so the browser can't find a link's target by itself
   useEffect(() => document.getElementById(location.hash.slice(1))?.scrollIntoView(), [])
 
   return (
     <>
-      <header>
-        <a className="name" href="#home">
-          ShakeLab Fremont
-        </a>
-        <nav aria-label="Sections">
-          {SECTIONS.map(([id, label]) => (
-            <a key={id} href={`#${id}`}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
+      <Menu />
       <main>
         <Home record={fremont} />
-        <ShakeIt stations={stations} settings={settings} change={(part) => setSettings((s) => ({ ...s, ...part }))} />
-        <Compare settings={settings} />
+        <ShakeIt stations={stations} settings={settings} change={change} />
+        <Stress settings={settings} change={change} comparison={comparison} />
+        <Compare settings={settings} comparison={comparison} />
         <Validation records={records} />
         <PhoneLab />
         <Fremont />
@@ -63,6 +55,7 @@ function App({ records, citation }: { records: GroundRecord[]; citation: string 
         <Teachers />
       </main>
       <footer>
+        <AllSections />
         <p>Earthquake records: U.S. Geological Survey. {citation}</p>
         <p>
           ShakeLab Fremont is a teaching tool, not engineering advice. A high school student in Fremont made it for the Computational Science

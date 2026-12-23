@@ -1,8 +1,23 @@
-import { DEFAULTS, FIXES } from './config.ts'
+import { DEFAULTS, FIXES, MATERIALS, type Material } from './config.ts'
 import { jacobi, zeros, type Matrix } from './linalg.ts'
 
 export type Fix = 'none' | 'retrofit' | 'tmd' | 'isolation'
 export type Building = typeof DEFAULTS & { fix: Fix }
+
+/**
+ * A building of one material. Its story stiffness k is chosen so the regular building has the natural period that FEMA
+ * expects for its height. N equal floors on N equal stories sway slowest at w = 2 sqrt(k/m) sin(pi / (2 (2N + 1))),
+ * so with w = 2 pi / T:  k = m (pi / (T sin(pi / (4N + 2))))^2
+ */
+export function materialBuilding(material: Material, choices: Partial<Building> = {}): Building {
+  const b: Building = { ...DEFAULTS, fix: 'none', ...choices }
+  const chosen = MATERIALS[material]
+  if (!('Ct' in chosen)) return b
+  const feet = (b.stories * b.storyHeight) / 0.3048
+  const period = chosen.Ct * feet ** chosen.power
+  const storyStiffness = chosen.floorMass * (Math.PI / (period * Math.sin(Math.PI / (4 * b.stories + 2)))) ** 2
+  return { ...b, floorMass: chosen.floorMass, storyStiffness }
+}
 
 /** Masses, damping and stiffness, plus which rows are floors, slab and damper. */
 export interface Model {

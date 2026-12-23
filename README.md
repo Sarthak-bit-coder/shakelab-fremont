@@ -28,13 +28,27 @@ Drift is how far a story leans, divided by its height. These are peak first-stor
 - Base isolation was lowest on 12 of 14, but the base slides up to 28 cm (Sunnyvale) and needs that much room.
 - The stronger first floor has a cost: it raised peak roof acceleration on 7 of 14 records.
 
+### Materials and the stress test
+
+You can switch the building to wood, steel or concrete. Peak first-story drift with the Fremont record, and how much stronger the record must be before the soft building reaches the "serious" drift FEMA lists as typical for that material:
+
+| | Regular | Soft | Stronger first floor | Roof damper | Base isolation | Soft building reaches |
+|---|---|---|---|---|---|---|
+| Wood walls | 0.72% | 0.86% | 0.70% | 0.80% | 0.34% | 2% drift at 2.3x |
+| Steel frame | 0.35% | 0.98% | 0.50% | 0.90% | 0.15% | 2.5% drift at 2.5x |
+| Concrete frame | 0.22% | 0.69% | 0.22% | 0.60% | 0.08% | 2% drift at 2.9x |
+
+- The stronger first floor beat the roof damper on 13 of 14 records for wood, 13 for steel and 14 for concrete.
+- With the wood values and the Fremont record, the stronger floor helps only a little (0.86% to 0.70%).
+- **The materials can't be ranked.** FEMA's period formula for wood and its formula for "other" buildings differ by a factor of three. With the second one, the soft wood building drifts 0.34% instead of 0.86%.
+
 ## Method
 
-Each floor is a mass and each story is a spring. The equation of motion is `M u'' + C u' + K u = -M r a_g(t)`, solved with Newmark's average acceleration method. Damping is Rayleigh, 5% in the first two modes. The roof damper uses Den Hartog's formulas. The solver, eigen-solver (Jacobi) and FFT are written from scratch in `src/sim/`. The site's "How it works" section explains each equation.
+Each floor is a mass and each story is a spring. The equation of motion is `M u'' + C u' + K u = -M r a_g(t)`, solved with Newmark's average acceleration method. Damping is Rayleigh, 5% in the first two modes. The roof damper uses Den Hartog's formulas. The solver, eigen-solver (Jacobi) and FFT are written from scratch in `src/sim/`. A material sets the floor mass and the natural period (FEMA 356, equation 3-7), and the story stiffness follows from them. The site's "How it works" section explains each equation.
 
 ## Validation
 
-- **Tests:** 49 automated tests compare the code with known answers, such as free vibration, steady-state response, energy balance and hand-calculated modes.
+- **Tests:** 59 automated tests compare the code with known answers, such as free vibration, steady-state response, energy balance and hand-calculated modes.
 - **Real building:** the model received the 1989 basement motion of the Palo Alto VA Hospital and predicted the roof.
 
 | Direction | 302° | 212° |
@@ -51,7 +65,8 @@ The model beats the simple guess in one direction and not in the other, and it u
 ## Limits
 
 - The model is linear. Real buildings crack and yield. It shows drift demand, not whether a building would collapse.
-- Masses and stiffnesses are round numbers, not measurements of a Fremont building.
+- Masses and stiffnesses are round numbers or typical values for a material, not measurements of a Fremont building.
+- The stress test's drift marks are typical values, not breaking points. FEMA says not to use them to judge a real building.
 - It leaves out twisting, vertical motion, soil, and gravity's extra push on a leaning building.
 - A scaled record is a what-if. It is not a prediction of a Hayward Fault earthquake.
 - This is a teaching tool, not engineering advice. Ask a licensed engineer about a real building.

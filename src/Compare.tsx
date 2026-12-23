@@ -2,19 +2,11 @@ import { useMemo } from 'react'
 import type uPlot from 'uplot'
 import experiment from '../results/experiment.json'
 import { Plot, type Line } from './Plot.tsx'
-import { percent, place, RETROFIT, strength, type Settings } from './settings.ts'
-import { DEFAULTS, FIXES } from './sim/config.ts'
+import { NAMES, percent, place, RETROFIT, strength, type Settings } from './settings.ts'
+import { DEFAULTS, FIXES, MATERIALS } from './sim/config.ts'
 import { driftColor } from './stage.ts'
 import { useWorker, waiting } from './useWorker.ts'
-import type { Option } from './worker.ts'
 
-const NAMES: Record<Option, string> = {
-  regular: 'Regular building, for reference',
-  none: 'Soft first story, no fix',
-  retrofit: 'Stronger first floor',
-  tmd: 'Roof damper',
-  isolation: 'Base isolation',
-}
 const SPECTRUM_LINE: Line[] = [{ label: 'Peak acceleration (g)', stroke: '#12303a' }]
 
 // Every ground recording as recorded, from `npm run experiment`
@@ -27,19 +19,20 @@ const median = (xs: number[]) => {
   return (s[Math.floor((s.length - 1) / 2)] + s[Math.ceil((s.length - 1) / 2)]) / 2
 }
 const [soft, retrofit, damper, isolation] = ['soft', 'retrofit', 'tmd', 'isolation'].map(drift1)
+const MATERIAL_WINS = [experiment.materials.wood, experiment.materials.steel, experiment.materials.concrete].map((m) => m.retrofitBeatsDamper).join(', ').replace(/, (\d+)$/, ' and $1')
 const cut = (xs: number[]) => `${Math.round((1 - median(xs.map((x, i) => x / soft[i]))) * 100)}%`
 const harderRoof = count(
   byCase('retrofit').map((r) => r.roofAccelerationG),
   (g, i) => g > byCase('soft')[i].roofAccelerationG,
 )
 
-export function Compare({ settings }: { settings: Settings }) {
-  const { record, scale, stories, softFactor } = settings
-  const job = useMemo(
-    () => ({ building: { ...DEFAULTS, stories, softFactor, fix: 'none' as const }, record, scale }),
-    [record, scale, stories, softFactor],
-  )
-  const { result, busy, failed } = useWorker('compare', job)
+interface Props {
+  settings: Settings
+  comparison: ReturnType<typeof useWorker<'compare'>>
+}
+
+export function Compare({ settings, comparison: { result, busy, failed } }: Props) {
+  const { record, scale, material, stories, softFactor } = settings
   const shaking = useMemo(() => ({ record, scale }), [record, scale])
   const spectrum = useWorker('spectrum', shaking)
   const curve = useMemo(
@@ -65,12 +58,13 @@ export function Compare({ settings }: { settings: Settings }) {
         it by {cut(damper)}. The stronger floor beat the damper on {count(retrofit, (x, i) => x < damper[i])} of {soft.length}. Base isolation cut
         drift the most, by {cut(isolation)}, and was best on {count(isolation, (x, i) => x < retrofit[i])} of {soft.length}, but it means putting
         the whole building on sliding or rubber supports. These totals use the standard {DEFAULTS.stories}-story building with its first floor at{' '}
-        {percent(DEFAULTS.softFactor, 0)} of normal stiffness.
+        {percent(DEFAULTS.softFactor, 0)} of normal stiffness. With wood, steel and concrete values
+        instead, the stronger floor still beat the damper on {MATERIAL_WINS} of {soft.length}.
       </p>
 
       <h3>Peak drift in each story</h3>
       <p>
-        Your current settings: {place(record)} record, {record.component_deg}° direction, {strength(scale)}, {stories}{' '}
+        Your current settings: {MATERIALS[material].label.toLowerCase()}, {place(record)} record, {record.component_deg}° direction, {strength(scale)}, {stories}{' '}
         {stories === 1 ? 'story' : 'stories'}, first floor at {percent(softFactor, 0)} of normal stiffness. <a href="#shake">Change them</a>.
       </p>
       <div aria-live="polite" aria-busy={busy}>

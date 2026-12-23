@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import type uPlot from 'uplot'
 import { Plot, type Line } from './Plot.tsx'
 import { percent } from './settings.ts'
-import { analyzeTap, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal, type Sample, type TapResult } from './sim/phone.ts'
+import { MODEL_MATERIALS, type ModelMaterial } from './sim/config.ts'
+import { analyzeTap, columnStiffness, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal, type Sample, type TapResult } from './sim/phone.ts'
 
 const SECONDS = 10
 const LINE: Line[] = [{ label: 'Acceleration (m/s²)', stroke: '#12303a' }]
@@ -25,11 +26,20 @@ const FIELDS = [
   ['soft', 'Soft model: top moved (mm)'],
 ] as const
 
+const COLUMNS = [
+  ['columns', 'Columns on each story'],
+  ['width', 'Column width (mm)'],
+  ['thickness', 'Column thickness, the way it sways (mm)'],
+  ['height', 'Story height between floors (mm)'],
+  ['softColumns', 'Soft model: columns on the first story'],
+] as const
+
 // iPhones ask for permission first; other browsers don't have this function
 const Motion = globalThis.DeviceMotionEvent as (typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> }) | undefined
 
 export function PhoneLab() {
   const [measured, setMeasured] = useState<Record<string, string>>({})
+  const [modelMaterial, setModelMaterial] = useState<ModelMaterial>('birch')
   const [kind, setKind] = useState<Kind>('regular')
   const [trials, setTrials] = useState<Trial[]>([])
   const [reading, setReading] = useState<Reading | null>(null)
@@ -102,6 +112,15 @@ export function PhoneLab() {
     }
   }
   const predicted = { regular: predict('regular'), soft: predict('soft') }
+  const design = (model: Kind): number | null => {
+    const [lower, upper] = [number('lower'), number('upper')]
+    const [columns, width, thickness, height, softColumns] = COLUMNS.map(([key]) => number(key))
+    const first = model === 'soft' ? softColumns : columns
+    if (!lower || !upper || !columns || !width || !thickness || !height || !first) return null
+    const story = (n: number) => columnStiffness(MODEL_MATERIALS[modelMaterial].E, n, width, thickness, height)
+    return predictFrequency([lower, upper], [story(first), story(columns)])
+  }
+  const designed = { regular: design('regular'), soft: design('soft') }
   const [regularMm, softMm] = [number('regular'), number('soft')]
 
   return (
@@ -118,17 +137,7 @@ export function PhoneLab() {
       <h3>Your measurements</h3>
       <div className="fields">
         {FIELDS.map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              value={measured[key] ?? ''}
-              onChange={(e) => setMeasured((m) => ({ ...m, [key]: e.target.value }))}
-            />
-          </label>
+          <Field key={key} label={label} value={measured[key]} change={(v) => setMeasured((m) => ({ ...m, [key]: v }))} />
         ))}
       </div>
       <p aria-live="polite">
@@ -148,6 +157,40 @@ export function PhoneLab() {
         {regularMm && softMm && softMm <= regularMm
           ? 'The soft model should move farther than the regular one under the same weight. Check both pull tests.'
           : ''}
+      </p>
+
+      <h3>What the material alone predicts</h3>
+      <p>Pick what your columns are made of and give their size. This works before you build, once you know the floor masses above.</p>
+      <div className="fields">
+        <label>
+          Column material
+          <select value={modelMaterial} onChange={(e) => setModelMaterial(e.target.value as ModelMaterial)}>
+            {Object.entries(MODEL_MATERIALS).map(([key, m]) => (
+              <option key={key} value={key}>
+                {m.label}, {(m.E / 1e9).toFixed(1)} GPa
+              </option>
+            ))}
+          </select>
+        </label>
+        {COLUMNS.map(([key, label]) => (
+          <Field key={key} label={label} value={measured[key]} change={(v) => setMeasured((m) => ({ ...m, [key]: v }))} />
+        ))}
+      </div>
+      <p aria-live="polite">
+        {designed.regular ? (
+          <>
+            From the material: regular model <strong>{designed.regular.toFixed(2)} Hz</strong>
+            {designed.soft && (
+              <>
+                , soft model <strong>{designed.soft.toFixed(2)} Hz</strong>
+              </>
+            )}
+            . Expect your real model to be slower, because glued joints turn a little and this assumes they don’t. The pull test includes that, so the
+            trials below use it.
+          </>
+        ) : (
+          'Fill in both floor masses and the column sizes to get a prediction.'
+        )}
       </p>
 
       <h3>Record a tap</h3>
@@ -242,6 +285,15 @@ export function PhoneLab() {
         loose joints will make it differ from your model.
       </p>
     </section>
+  )
+}
+
+function Field({ label, value = '', change }: { label: string; value?: string; change: (value: string) => void }) {
+  return (
+    <label>
+      {label}
+      <input type="number" inputMode="decimal" min="0" step="any" value={value} onChange={(e) => change(e.target.value)} />
+    </label>
   )
 }
 

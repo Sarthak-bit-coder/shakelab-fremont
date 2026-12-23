@@ -2,8 +2,8 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import type { ReactNode } from 'react'
 import { percent, type Settings } from './settings.ts'
-import { buildModel, modes } from './sim/building.ts'
-import { DEFAULTS, FIXES } from './sim/config.ts'
+import { buildModel, materialBuilding, modes } from './sim/building.ts'
+import { DEFAULTS, FIXES, MATERIAL_KEYS, MATERIALS, type Material } from './sim/config.ts'
 import type { GroundRecord } from './sim/simulate.ts'
 
 function Step({ title, tex, children }: { title: string; tex: string[]; children: ReactNode }) {
@@ -24,8 +24,8 @@ function Step({ title, tex, children }: { title: string; tex: string[]; children
 }
 
 /** The first modes of a building, drawn as the shape it sways in. */
-function ModeShapes({ name, stories, softFactor }: { name: string; stories: number; softFactor: number }) {
-  const found = modes(buildModel({ ...DEFAULTS, stories, softFactor, fix: 'none' })).slice(0, 3)
+function ModeShapes({ name, material, stories, softFactor }: { name: string; material: Material; stories: number; softFactor: number }) {
+  const found = modes(buildModel(materialBuilding(material, { stories, softFactor }))).slice(0, 3)
   const y = (floor: number) => 150 - (floor * 130) / stories
   return (
     <figure>
@@ -53,7 +53,7 @@ function ModeShapes({ name, stories, softFactor }: { name: string; stories: numb
 }
 
 export function HowItWorks({ settings, records }: { settings: Settings; records: GroundRecord[] }) {
-  const { stories, softFactor } = settings
+  const { material, stories, softFactor } = settings
   const places = [...new Set(records.map((r) => r.name))]
   return (
     <section id="how">
@@ -79,9 +79,46 @@ export function HowItWorks({ settings, records }: { settings: Settings; records:
         rotates a matrix until only its diagonal is left.
       </Step>
       <div className="two">
-        <ModeShapes name="Regular building" stories={stories} softFactor={1} />
-        <ModeShapes name={`First floor at ${percent(softFactor, 0)} of normal`} stories={stories} softFactor={softFactor} />
+        <ModeShapes name="Regular building" material={material} stories={stories} softFactor={1} />
+        <ModeShapes name={`First floor at ${percent(softFactor, 0)} of normal`} material={material} stories={stories} softFactor={softFactor} />
       </div>
+      <Step title="Materials" tex={['T = C_t\\,h^{\\,p}', 'k = m\\left(\\dfrac{\\pi}{T\\sin\\frac{\\pi}{4N+2}}\\right)^2']}>
+        A material sets each floor’s mass <i>m</i> and the building’s natural period <i>T</i>. FEMA gives <i>T</i> from the height <i>h</i> in feet,
+        with a <i>C</i>
+        <sub>t</sub> and a <i>p</i> for each kind of building. We then choose the story stiffness <i>k</i> that gives a regular building of <i>N</i>{' '}
+        stories that period. Damping stays at {percent(DEFAULTS.damping, 0)}.
+      </Step>
+      <div className="scroll" tabIndex={0} role="group" aria-label="Table of material values">
+        <table>
+          <caption>Material values for a building of {stories} {stories === 1 ? 'story' : 'stories'}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Material</th>
+              <th scope="col">Mass of each floor (tonnes)</th>
+              <th scope="col">Stiffness of each story (MN/m)</th>
+              <th scope="col">Natural period (s)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MATERIAL_KEYS.map((key) => {
+              const b = materialBuilding(key, { stories, softFactor: 1 })
+              return (
+                <tr key={key}>
+                  <th scope="row">{MATERIALS[key].label}</th>
+                  <td>{(b.floorMass / 1000).toFixed(0)}</td>
+                  <td>{(b.storyStiffness / 1e6).toFixed(0)}</td>
+                  <td>{((2 * Math.PI) / modes(buildModel(b))[0].omega).toFixed(2)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Sources: <a href="https://www.nehrp.gov/pdf/fema356.pdf">FEMA 356</a>, equation 3-7, for the period, and a{' '}
+        <a href="https://www.fema.gov/pdf/emergency/usr/module2a.pdf">FEMA rescue manual</a> for floor weights. The floor area, 149 m², is our own
+        assumption. It changes the forces but not the drift.
+      </p>
       <Step title="Damping" tex={['C = \\alpha M + \\beta K']}>
         Real buildings lose energy as they move. We choose <i>α</i> and <i>β</i> so that the first two modes have{' '}
         {percent(DEFAULTS.damping, 0)} of critical damping, the amount that would stop the sway without a swing back.
@@ -112,7 +149,8 @@ export function HowItWorks({ settings, records }: { settings: Settings; records:
           whether a building would collapse.
         </li>
         <li>
-          <strong>A real design.</strong> The masses and stiffnesses are round numbers, not measurements of a Fremont building.
+          <strong>A real design.</strong> The masses and stiffnesses are round numbers or typical values for a material, not measurements of a Fremont
+          building.
         </li>
         <li>
           <strong>Twisting, up-and-down motion and soil.</strong> The building moves in one direction on firm ground.

@@ -9,6 +9,9 @@ export function Fremont() {
     <section id="fremont">
       <h2>Fremont’s soft-story problem</h2>
       <p className="lead">The city sits on the Hayward Fault, and its code requires weak apartment buildings to be fixed.</p>
+      <p>
+        Also in this part: <a href="#how">how the model works</a> and <a href="#teachers">a lesson for teachers</a>.
+      </p>
       <div className="prose">
         <h3>The fault</h3>
         <p>
