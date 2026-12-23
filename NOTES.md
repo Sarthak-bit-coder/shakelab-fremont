@@ -28,7 +28,7 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 
 **Open issues**
 - Den Hartog's formulas are optimal for a harmonic force on an undamped building, not for earthquake shaking. Say this on the site.
-- The JSON peaks are up to 6% below the stated PGA (worst: 0853a, 1.106 g against 1.173 g), because averaging sample pairs clips peaks. The PGA test allows for this.
+- The JSON peaks were up to 6% below the stated PGA, because averaging sample pairs clips peaks. Fixed on December 22: see "Full-detail records" below.
 - The roof damper gives 0.80% here; the prototype gave about 0.9%.
 
 **Technologies:** TypeScript, React, Vite, uPlot, Vitest, Claude Code.
@@ -61,7 +61,7 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 
 **Command:** `npm run validate` fits the model, prints the scores and writes `results/validation.json`. The page plots both directions.
 
-**Method:** Welch transfer function from basement to roof (1024-sample Hann windows, half overlapping). A 7-story uniform building is fitted to the gain curve between 0.8 and 2 Hz, then driven with the basement record.
+**Method:** Welch transfer function from basement to roof (10.24 s Hann windows, half overlapping). A 7-story uniform building is fitted to the gain curve between 0.8 and 2 Hz, then driven with the basement record.
 
 | | 302° (0605a to 0853a, main pair) | 212° (0605c to 0853c) |
 |---|---|---|
@@ -69,20 +69,20 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 | Fitted model | 1.35 Hz, 4.5% damping | 1.49 Hz, 6% damping |
 | Correlation with real roof | 0.56 | 0.79 |
 | RMS error (0% perfect, 100% = predicting no motion) | 84% | 62% |
-| Peak roof acceleration, predicted / measured | 0.61 g / 1.11 g | 0.56 g / 0.82 g |
+| Peak roof acceleration, predicted / measured | 0.61 g / 1.17 g | 0.56 g / 0.82 g |
 | "Roof moves like the basement" guess, RMS error | 81% | 83% |
 
 **What this shows**
 - The first-mode frequency and damping are plausible, and the 212° direction is predicted fairly well.
 - In the 302° direction the time history is no better than the simple guess. Do not claim that the model is validated there.
-- The model underpredicts peak roof acceleration by 45% (302°) and 32% (212°).
+- The model underpredicts peak roof acceleration by 48% (302°) and 33% (212°).
 - It misses most at short periods (0.1 to 0.5 s). The real roof also amplifies motion near 2.2 Hz, where a uniform model has no mode; twisting or uneven stories are possible causes, not proven ones.
 - Using one direction's fit on the other gives RMS errors of 87 to 89%.
 
 **Decisions and challenges**
 - The peak position depends on the window: 1.27 to 1.37 Hz (302°) and 1.32 to 1.46 Hz (212°). The quick check's 1.37 Hz appears in both directions with 512-sample windows.
 - At 1.27 Hz the 302° basement has only about 7% of the band's average power, so the gain there is unreliable. The fit weights each frequency by basement power. This changed the result very little (unweighted: 1.34 Hz, 3.5%).
-- The recorders were triggered separately, so predictions are shifted to the best match within 0.5 s (5 samples and 1 sample).
+- The recorders were triggered separately, so predictions are shifted to the best match within 0.5 s (0.045 s and 0.01 s).
 - The same earthquake is used to fit and to score, so this is a check, not an independent test.
 
 ## Milestone 4: "Shake it" (done, December 22, 2026)
@@ -105,3 +105,7 @@ Isolation also moves the base 4.9 cm, which the moat around the building has to 
 - At 3x on Sunnyvale the isolated base would slide about 91 cm, and the drawn pads stretch flat. A real isolator could not do this.
 
 **Next:** Milestone 5: Compare fixes, How it works, the soft-story facts and For teachers.
+
+## Full-detail records (December 22, 2026)
+
+The data now keeps every sample of the USGS files (200 per second) instead of averaging pairs. The original download was fetched again with permission, and the old conversion first reproduced the old file byte for byte, so the source is confirmed. All peaks now match the stated PGA to the third decimal, and the PGA test is strict. The conclusions did not change: first-story drifts for record 2261c are the same to two decimals, and the Palo Alto fits are unchanged. The measured roof peak rose from 1.11 to 1.17 g, so the model's miss there is slightly larger than reported before.

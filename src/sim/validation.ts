@@ -3,8 +3,8 @@ import { DEFAULTS } from './config.ts'
 import { simulate } from './simulate.ts'
 import { transferFunction } from './spectral.ts'
 
-export const RATE = 100 // Hz, both Palo Alto recorders
-export const SEGMENT = 1024 // samples, 10.24 s: frequency steps of about 0.1 Hz
+export const RATE = 200 // Hz, both Palo Alto recorders
+export const SEGMENT = 2048 // samples, 10.24 s: frequency steps of about 0.1 Hz
 export const FIT_BAND = [0.8, 2] // Hz, around the first mode only
 
 /**
@@ -78,7 +78,7 @@ export function compare(predicted: number[], measured: number[], lag = 0) {
 /** The two recorders started on their own triggers, so their clocks differ. Best shift within half a second. */
 export function clockShift(predicted: number[], measured: number[]): number {
   let best = 0
-  for (let lag = -50; lag <= 50; lag++)
+  for (let lag = -RATE / 2; lag <= RATE / 2; lag++)
     if (compare(predicted, measured, lag).correlation > compare(predicted, measured, best).correlation) best = lag
   return best
 }

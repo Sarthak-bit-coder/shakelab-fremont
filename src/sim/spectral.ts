@@ -12,8 +12,14 @@ export function fft({ re, im }: Complex): Complex {
   const n = re.length
   if (n === 1) return { re: [...re], im: [...im] }
   if (n % 2) throw new Error('FFT length must be a power of 2')
-  const half = (start: number) =>
-    fft({ re: re.filter((_, i) => i % 2 === start), im: im.filter((_, i) => i % 2 === start) })
+  const half = (start: number) => {
+    const part: Complex = { re: new Array(n / 2), im: new Array(n / 2) }
+    for (let i = 0; i < n / 2; i++) {
+      part.re[i] = re[2 * i + start]
+      part.im[i] = im[2 * i + start]
+    }
+    return fft(part)
+  }
   const [even, odd] = [half(0), half(1)]
   const out: Complex = { re: new Array(n), im: new Array(n) }
   for (let k = 0; k < n / 2; k++) {

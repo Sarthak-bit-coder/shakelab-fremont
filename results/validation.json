@@ -27,59 +27,59 @@
    "gainPeak": {
     "frequencyHz": 1.27,
     "gain": 12.1,
-    "coherence": 0.627
+    "coherence": 0.626
    },
-   "shiftSamples": -5,
+   "shiftSamples": -9,
    "error": {
     "correlation": 0.559,
     "rmsError": 0.836,
-    "rmsRatio": 0.669,
-    "peakPredictedG": 0.611,
-    "peakMeasuredG": 1.11
+    "rmsRatio": 0.668,
+    "peakPredictedG": 0.613,
+    "peakMeasuredG": 1.17
    },
    "predictedSpectrumG": [
-    0.652,
-    1.12,
+    0.654,
+    1.13,
     1.65,
-    1.25,
+    1.26,
     1.53,
-    2.29,
+    2.3,
     1.75,
-    0.95,
+    0.951,
     0.712,
     0.442,
     0.171
    ],
    "measuredSpectrumG": [
-    1.24,
-    2.2,
-    2.58,
-    2.67,
+    1.25,
+    2.22,
+    2.59,
+    2.68,
     2.33,
     2.76,
-    2.06,
+    2.07,
     1.3,
-    0.649,
+    0.65,
     0.549,
     0.207
    ],
    "unweightedError": {
-    "correlation": 0.524,
+    "correlation": 0.523,
     "rmsError": 0.868,
     "rmsRatio": 0.69,
-    "peakPredictedG": 0.625,
-    "peakMeasuredG": 1.11
+    "peakPredictedG": 0.627,
+    "peakMeasuredG": 1.17
    },
    "otherDirectionFitError": {
     "correlation": 0.571,
     "rmsError": 0.892,
-    "rmsRatio": 0.92,
-    "peakPredictedG": 0.693,
-    "peakMeasuredG": 1.11
+    "rmsRatio": 0.919,
+    "peakPredictedG": 0.695,
+    "peakMeasuredG": 1.17
    },
    "roofEqualsBasementError": {
-    "correlation": 0.704,
-    "rmsError": 0.813
+    "correlation": 0.703,
+    "rmsError": 0.814
    }
   },
   {
@@ -98,19 +98,19 @@
     "gain": 8.24,
     "coherence": 0.801
    },
-   "shiftSamples": -1,
+   "shiftSamples": -2,
    "error": {
-    "correlation": 0.789,
-    "rmsError": 0.615,
+    "correlation": 0.788,
+    "rmsError": 0.616,
     "rmsRatio": 0.793,
-    "peakPredictedG": 0.561,
-    "peakMeasuredG": 0.819
+    "peakPredictedG": 0.562,
+    "peakMeasuredG": 0.839
    },
    "predictedSpectrumG": [
-    0.601,
-    1.35,
-    1.55,
-    1.24,
+    0.605,
+    1.36,
+    1.56,
+    1.25,
     1.38,
     1.55,
     1.55,
@@ -120,8 +120,8 @@
     0.183
    ],
    "measuredSpectrumG": [
-    0.866,
-    1.45,
+    0.871,
+    1.46,
     1.86,
     2.02,
     2.02,
@@ -133,18 +133,18 @@
     0.166
    ],
    "unweightedError": {
-    "correlation": 0.796,
-    "rmsError": 0.606,
+    "correlation": 0.795,
+    "rmsError": 0.607,
     "rmsRatio": 0.777,
-    "peakPredictedG": 0.543,
-    "peakMeasuredG": 0.819
+    "peakPredictedG": 0.544,
+    "peakMeasuredG": 0.839
    },
    "otherDirectionFitError": {
-    "correlation": 0.631,
-    "rmsError": 0.871,
+    "correlation": 0.63,
+    "rmsError": 0.872,
     "rmsRatio": 1.03,
-    "peakPredictedG": 0.513,
-    "peakMeasuredG": 0.819
+    "peakPredictedG": 0.514,
+    "peakMeasuredG": 0.839
    },
    "roofEqualsBasementError": {
     "correlation": 0.61,

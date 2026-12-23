@@ -16,7 +16,7 @@ export const FIXES = {
   slabMassRatio: 1, // isolated base slab mass / floor mass (our assumption)
 }
 
-export const MAX_DT = 0.005 // s; the 100 Hz records are interpolated down to this
+export const MAX_DT = 0.005 // s; the longest time step, which is also the spacing of the 200 Hz records
 
 // Illustrative guides to rising damage, not code limits.
 export const DRIFT_GUIDES = [0.005, 0.015, 0.025]

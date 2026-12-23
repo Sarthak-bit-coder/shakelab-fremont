@@ -37,7 +37,7 @@ describe('Newmark, one mass', () => {
 it('balances energy in an undamped building shaken by the Fremont record', () => {
   const { m, K, C } = buildModel(building({ damping: 0 }))
   const p = (n: number) => m.map((mi) => -mi * (fremont.acc[n] ?? 0))
-  const { u, v } = newmark({ m, K, C }, 0.01, 5000, p)
+  const { u, v } = newmark({ m, K, C }, 0.005, 10_000, p)
   const energy = (n: number) =>
     m.reduce((s, mi, i) => s + 0.5 * mi * v[n][i] ** 2, 0) + 0.5 * multiply(K, u[n]).reduce((s, f, i) => s + f * u[n][i], 0)
   let work = 0
@@ -47,8 +47,8 @@ it('balances energy in an undamped building shaken by the Fremont record', () =>
     work += m.reduce((s, _, i) => s + ((before[i] + after[i]) / 2) * (u[n][i] - u[n - 1][i]), 0)
     largest = Math.max(largest, Math.abs(energy(n) - work))
   }
-  expect(energy(5000)).toBeGreaterThan(0)
-  expect(largest / energy(5000)).toBeLessThan(1e-9)
+  expect(energy(10_000)).toBeGreaterThan(0)
+  expect(largest / energy(10_000)).toBeLessThan(1e-9)
 })
 
 test('2-story frequencies match the hand calculation w^2 = (k/m)(3 ± √5)/2', () => {
@@ -87,7 +87,7 @@ test('Den Hartog damper cuts the harmonic peak to about sqrt(1 + 2/mu)', () => {
 
 describe('response spectrum', () => {
   it('approaches the peak ground acceleration for a very stiff oscillator', () => {
-    const [psa] = responseSpectrum(fremont.acc, 100, [0.02])
+    const [psa] = responseSpectrum(fremont.acc, fremont.sampleRateHz, [0.02])
     expect(psa / peak(fremont.acc)).toBeCloseTo(1, 1)
   })
   it('gives A / (2 zeta) for a long sine at resonance', () => {
@@ -96,11 +96,8 @@ describe('response spectrum', () => {
   })
 })
 
-// Averaging sample pairs (200 to 100 Hz) can only lower a peak, so the JSON peaks sit up to 6% below the stated PGA.
 test.each(records.map((r) => [r.id, r] as const))('record %s peaks at its stated PGA', (_, r) => {
-  const sampled = peak(r.acc) / 9.81
-  expect(sampled).toBeLessThanOrEqual(r.pga_g + 0.0005)
-  expect(sampled).toBeGreaterThan(r.pga_g * 0.94)
+  expect(Math.abs(peak(r.acc) / 9.81 - r.pga_g)).toBeLessThan(0.0006) // the stated value has 3 decimals
 })
 
 describe('building and fixes', () => {
