@@ -2,8 +2,16 @@ export type Matrix = number[][]
 
 export const zeros = (n: number): Matrix => Array.from({ length: n }, () => new Array<number>(n).fill(0))
 
-export const multiply = (A: Matrix, x: number[]): number[] =>
-  A.map((row) => row.reduce((sum, a, j) => sum + a * x[j], 0))
+/** A x. Plain loops, because the solver calls this three times per time step. */
+export function multiply(A: Matrix, x: number[]): number[] {
+  const out = new Array<number>(A.length)
+  for (let i = 0; i < A.length; i++) {
+    let sum = 0
+    for (let j = 0; j < x.length; j++) sum += A[i][j] * x[j]
+    out[i] = sum
+  }
+  return out
+}
 
 /** Gauss-Jordan elimination with row swaps: turns [A | I] into [I | A^-1]. */
 export function invert(A: Matrix): Matrix {

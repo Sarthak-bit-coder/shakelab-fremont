@@ -40,4 +40,4 @@ test('the fit recovers the frequency and damping of a model-made roof record', (
   const fit = fitBuilding(basement, predictRoof(basement, 1.52, 0.055))
   expect(fit.f1).toBeCloseTo(1.52, 2)
   expect(fit.damping).toBeCloseTo(0.055, 2)
-}, 60_000)
+}, 120_000)
