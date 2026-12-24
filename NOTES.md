@@ -160,8 +160,8 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 - Bars reach the full warning color at the chosen material's serious drift, not always at 1.5%.
 
 **Security**
-- The published page has a content security policy: it runs only its own code and connects only to its own site.
-- The workflow builds in a job that can't publish, and publishes in a job that runs no npm packages.
+- The published page has a content security policy: it runs only its own code, and background connections to other sites are blocked. That is one more layer, not a guarantee against a bad package.
+- The workflow builds in a job that can't publish, and publishes in a job that runs no npm packages. This keeps the publishing permission away from the packages. A bad package could still change the built files.
 - `npm audit` found no known vulnerabilities on December 22, 2026.
 
 **Decisions**

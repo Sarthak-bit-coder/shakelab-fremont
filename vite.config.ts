@@ -2,8 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 /**
- * Tells the browser to run only this site's own code and to connect only to this site, so a bad package can't send
- * recordings anywhere. Only in the published build, because the dev server injects its own scripts.
+ * Tells the browser to run only this site's own code and to block background connections to other sites. Only in the published build, because the dev server injects its own scripts.
  * KaTeX places its symbols with inline styles.
  */
 const contentPolicy: Plugin = {

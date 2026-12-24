@@ -135,7 +135,7 @@ export function PhoneLab() {
         <li>Build a two-story frame about 15 to 20 cm tall, with four equal columns on each story. Build a second one with a weaker first story.</li>
         <li>Weigh each floor. Weigh the top floor with the phone on it.</li>
         <li>Clamp the base. Pull the top floor sideways with a hanging weight on a string, and measure how far it moves.</li>
-        <li>Tape the phone flat on the top floor, start a recording, and tap the model once.</li>
+        <li>Tape the phone flat on the top floor, start a recording, and tap the top floor once.</li>
       </ol>
 
       <h3>Your measurements</h3>
