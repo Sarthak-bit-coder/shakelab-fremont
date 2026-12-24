@@ -28,7 +28,7 @@ export function runBuilding(building: Building, record: GroundRecord, scale = 1)
 export type Run = ReturnType<typeof runBuilding>
 
 /** The building at time t, ready to draw. */
-export function sceneAt(run: Run, t: number, maxSway = run.maxSway): Scene {
+export function sceneAt(run: Run, t: number, serious: number, maxSway = run.maxSway): Scene {
   const n = Math.min(run.ground.length - 1, Math.round(t / run.dt))
   const floors = run.sway.map((s) => s[n])
   const { fix, softFactor } = run.building
@@ -38,6 +38,7 @@ export function sceneAt(run: Run, t: number, maxSway = run.maxSway): Scene {
     damper: fix === 'tmd' ? floors[floors.length - 1] + run.damperStroke[n] : null,
     peakDrift: run.peakSoFar.map((p) => p[n]),
     maxSway,
+    serious,
     soft: softFactor < 1,
     fix,
   }

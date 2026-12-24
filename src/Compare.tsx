@@ -53,11 +53,21 @@ export function Compare({ settings, comparison: { result, busy, failed } }: Prop
     <section id="compare">
       <h2>Compare the fixes</h2>
       <p className="lead">Fix the first floor before you add a gadget to the roof.</p>
+      <table className="totals">
+        <caption>First-floor drift removed, median of all {soft.length} ground recordings</caption>
+        <tbody>
+          {(['retrofit', 'tmd', 'isolation'] as const).map((fix, i) => (
+            <tr key={fix}>
+              <th scope="row">{NAMES[fix]}</th>
+              <td>{cut([retrofit, damper, isolation][i])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p>
-        Across all {soft.length} ground recordings, a stronger first floor cut first-floor drift by {cut(retrofit)} (the median). A roof damper cut
-        it by {cut(damper)}. The stronger floor beat the damper on {count(retrofit, (x, i) => x < damper[i])} of {soft.length}. Base isolation cut
-        drift the most, by {cut(isolation)}, and was best on {count(isolation, (x, i) => x < retrofit[i])} of {soft.length}, but it means putting
-        the whole building on sliding or rubber supports. These totals use the standard {DEFAULTS.stories}-story building with its first floor at{' '}
+        The stronger floor beat the damper on {count(retrofit, (x, i) => x < damper[i])} of {soft.length} recordings. Base isolation was best on{' '}
+        {count(isolation, (x, i) => x < retrofit[i])} of {soft.length}, but it means putting the whole building on sliding or rubber supports. These
+        totals use the standard {DEFAULTS.stories}-story building with its first floor at{' '}
         {percent(DEFAULTS.softFactor, 0)} of normal stiffness. With wood, steel and concrete values
         instead, the stronger floor still beat the damper on {MATERIAL_WINS} of {soft.length}.
       </p>
@@ -82,7 +92,7 @@ export function Compare({ settings, comparison: { result, busy, failed } }: Prop
                         <li key={i}>
                           <span>Story {i + 1}</span>
                           <span className="bar-space" aria-hidden="true">
-                            <span style={{ width: `${(d / most) * 100}%`, background: driftColor(d) }} />
+                            <span style={{ width: `${(d / most) * 100}%`, background: driftColor(d, MATERIALS[material].levels[1]) }} />
                           </span>
                           <strong>{percent(d)}</strong>
                         </li>

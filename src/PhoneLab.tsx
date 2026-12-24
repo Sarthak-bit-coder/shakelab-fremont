@@ -6,8 +6,10 @@ import { MODEL_MATERIALS, type ModelMaterial } from './sim/config.ts'
 import { analyzeTap, columnStiffness, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal, type Sample, type TapResult } from './sim/phone.ts'
 
 const SECONDS = 10
+const MOST_BYTES = 5e6 // a 10-minute recording. Much bigger files freeze the page
 const LINE: Line[] = [{ label: 'Acceleration (m/s²)', stroke: '#12303a' }]
 const SPECTRUM: Line[] = [{ label: 'Strength (1 = strongest)', stroke: '#12303a' }]
+const PHONE_LIMIT = 24 // Hz, at 60 readings a second and 2.5 readings per swing
 const TEST = { frequencyHz: 4.7, damping: 0.03 }
 type Kind = 'regular' | 'soft'
 interface Trial {
@@ -92,6 +94,7 @@ export function PhoneLab() {
   const upload = async (chosen: File | undefined) => {
     if (!chosen) return
     try {
+      if (chosen.size > MOST_BYTES) throw new Error('This file is over 5 MB. Cut it down to the few seconds around the tap and try again.')
       analyze(parseCsv(await chosen.text()), false)
     } catch (error) {
       setReading(null)
@@ -121,6 +124,7 @@ export function PhoneLab() {
     return predictFrequency([lower, upper], [story(first), story(columns)])
   }
   const designed = { regular: design('regular'), soft: design('soft') }
+  const fastest = Math.max(...Object.values(predicted).map((f) => f ?? 0), ...Object.values(designed).map((f) => f ?? 0))
   const [regularMm, softMm] = [number('regular'), number('soft')]
 
   return (
@@ -159,39 +163,41 @@ export function PhoneLab() {
           : ''}
       </p>
 
-      <h3>What the material alone predicts</h3>
-      <p>Pick what your columns are made of and give their size. This works before you build, once you know the floor masses above.</p>
-      <div className="fields">
-        <label>
-          Column material
-          <select value={modelMaterial} onChange={(e) => setModelMaterial(e.target.value as ModelMaterial)}>
-            {Object.entries(MODEL_MATERIALS).map(([key, m]) => (
-              <option key={key} value={key}>
-                {m.label}, {(m.E / 1e9).toFixed(1)} GPa
-              </option>
-            ))}
-          </select>
-        </label>
-        {COLUMNS.map(([key, label]) => (
-          <Field key={key} label={label} value={measured[key]} change={(v) => setMeasured((m) => ({ ...m, [key]: v }))} />
-        ))}
-      </div>
-      <p aria-live="polite">
-        {designed.regular ? (
-          <>
-            From the material: regular model <strong>{designed.regular.toFixed(2)} Hz</strong>
-            {designed.soft && (
-              <>
-                , soft model <strong>{designed.soft.toFixed(2)} Hz</strong>
-              </>
-            )}
-            . Expect your real model to be slower, because glued joints turn a little and this assumes they don’t. The pull test includes that, so the
-            trials below use it.
-          </>
-        ) : (
-          'Fill in both floor masses and the column sizes to get a prediction.'
-        )}
-      </p>
+      <details>
+        <summary>Not built yet? Predict it from the material</summary>
+        <p>Pick what your columns are made of and give their size. This works before you build, once you know the floor masses above.</p>
+        <div className="fields">
+          <label>
+            Column material
+            <select value={modelMaterial} onChange={(e) => setModelMaterial(e.target.value as ModelMaterial)}>
+              {Object.entries(MODEL_MATERIALS).map(([key, m]) => (
+                <option key={key} value={key}>
+                  {m.label}, {(m.E / 1e9).toFixed(1)} GPa
+                </option>
+              ))}
+            </select>
+          </label>
+          {COLUMNS.map(([key, label]) => (
+            <Field key={key} label={label} value={measured[key]} change={(v) => setMeasured((m) => ({ ...m, [key]: v }))} />
+          ))}
+        </div>
+        <p aria-live="polite">
+          {designed.regular ? (
+            <>
+              From the material: regular model <strong>{designed.regular.toFixed(2)} Hz</strong>
+              {designed.soft && (
+                <>
+                  , soft model <strong>{designed.soft.toFixed(2)} Hz</strong>
+                </>
+              )}
+              . Expect your real model to be slower, because glued joints turn a little and this assumes they don’t. The pull test includes that, so the
+              trials below use it.
+            </>
+          ) : (
+            'Fill in both floor masses and the column sizes to get a prediction.'
+          )}
+        </p>
+      </details>
 
       <h3>Record a tap</h3>
       <fieldset className="row">
@@ -215,6 +221,12 @@ export function PhoneLab() {
           Try a made-up signal
         </button>
       </div>
+      {fastest > PHONE_LIMIT && (
+        <p className="notice">
+          Your prediction reaches {fastest.toFixed(0)} Hz. Many phones take about 60 readings a second in a browser, which can follow only up to{' '}
+          {PHONE_LIMIT} Hz. A faster sway can look like a slower one, so use taller or thinner columns.
+        </p>
+      )}
       <p className="note">
         A CSV needs four columns: time, x, y, z. Your recordings stay on this device and are never uploaded. Reloading the page clears them.
       </p>
@@ -233,6 +245,9 @@ export function PhoneLab() {
               </>
             )}
             <strong>{reading.frequencyHz.toFixed(2)} Hz</strong> with <strong>{percent(reading.damping, 1)}</strong> damping, from {reading.cycles} swings.
+          </p>
+          <p className="note">
+            This recording has {reading.sampleRateHz.toFixed(0)} readings a second, so it can follow a sway of up to {reading.highestHz.toFixed(0)} Hz.
           </p>
           <ReadingPlots reading={reading} />
         </>

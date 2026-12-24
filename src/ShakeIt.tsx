@@ -70,7 +70,7 @@ export function ShakeIt({ stations, settings, change }: Props) {
   const show = useCallback(
     (t: number) => {
       time.current = t
-      const scene = sceneAt(run, t)
+      const scene = sceneAt(run, t, levels[1])
       const { peakDrift } = scene
       const times = drawStage(canvas.current!, scene)
       zoom.current!.textContent = `${times}×`
@@ -79,13 +79,13 @@ export function ShakeIt({ stations, settings, change }: Props) {
         row.querySelector('.value')!.textContent = percent(d)
         const bar = row.querySelector<HTMLElement>('.bar')!
         bar.style.transform = `scaleX(${Math.min(1, d / gaugeMax)})`
-        bar.style.background = driftColor(d)
+        bar.style.background = driftColor(d, levels[1])
       })
       slider.current!.value = String(t)
       clock.current!.textContent = `${t.toFixed(1)} s`
       for (const move of Object.values(markers.current)) move(t)
     },
-    [run, gaugeMax],
+    [run, gaugeMax, levels],
   )
 
   // New settings: play into the strongest shaking, or show that moment if paused.
@@ -194,6 +194,11 @@ export function ShakeIt({ stations, settings, change }: Props) {
                 {f.label}
               </label>
             ))}
+            {fix === 'retrofit' && (!soft || softFactor >= FIX_DEFAULTS.retrofitSoftFactor) && (
+              <small role="status">
+                {soft ? `The first floor is already at ${RETROFIT} or more, so this changes nothing.` : 'Nothing to fix yet. Switch on “Soft first story” first.'}
+              </small>
+            )}
           </fieldset>
           <MaterialSelect material={material} change={change} />
           <label>

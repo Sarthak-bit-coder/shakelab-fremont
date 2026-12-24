@@ -6,6 +6,8 @@ test.each([
   [4.7, 0.03, 60],
   [6.1, 0.015, 100],
   [9.4, 0.01, 100],
+  [30, 0.01, 100], // a short, stiff model
+  [3, 0.004, 60], // still ringing when the recording ends
 ])('finds a damped sine of %f Hz and damping %f sampled at %i Hz', (frequency, damping, rate) => {
   const r = analyzeTap(testSignal(frequency, damping, rate))
   expect(Math.abs(r.frequencyHz / frequency - 1)).toBeLessThan(0.01)
@@ -29,6 +31,11 @@ test('copes with uneven sample times and sensor noise', () => {
 test('says what is wrong with an unusable recording', () => {
   expect(() => analyzeTap([])).toThrow('too short')
   expect(() => analyzeTap(testSignal(3, 0.02).map(([t]) => [t, 0, 0, 9.81]))).toThrow('No tap found')
+})
+
+test('refuses a model that sways faster than the recording can follow', () => {
+  expect(() => analyzeTap(testSignal(45, 0.01, 100))).toThrow('can follow up to 40 Hz')
+  expect(() => analyzeTap(testSignal(27, 0.01, 60))).toThrow('can follow up to 24 Hz')
 })
 
 test('reads CSV in seconds or milliseconds, with a header', () => {

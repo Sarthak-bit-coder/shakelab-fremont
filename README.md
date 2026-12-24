@@ -48,7 +48,7 @@ Each floor is a mass and each story is a spring. The equation of motion is `M u'
 
 ## Validation
 
-- **Tests:** 59 automated tests compare the code with known answers, such as free vibration, steady-state response, energy balance and hand-calculated modes.
+- **Tests:** 70 automated tests compare the code with known answers, such as free vibration, steady-state response, energy balance and hand-calculated modes. Some try many random buildings, taps and CSV files, and two check that the saved results still match the model.
 - **Real building:** the model received the 1989 basement motion of the Palo Alto VA Hospital and predicted the roof.
 
 | Direction | 302° | 212° |

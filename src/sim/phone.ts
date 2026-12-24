@@ -1,4 +1,5 @@
 import { modes } from './building.ts'
+import { peak } from './simulate.ts'
 import { fft } from './spectral.ts'
 
 /** One phone reading: time in seconds, acceleration along the phone's three axes in m/s^2. */
@@ -10,20 +11,29 @@ export interface TapResult {
   frequencyHz: number
   damping: number // fraction of critical
   cycles: number // peaks used for the damping estimate
+  sampleRateHz: number
+  highestHz: number // fastest sway this recording can follow
   time: number[] // s after the tap
   motion: number[] // m/s^2, along the axis that moved most
   spectrum: { frequency: number[]; size: number[] } // size: 1 at the highest peak
 }
 
-/** Reads a CSV with a time column (seconds or milliseconds), then x, y, z. Rows that aren't numbers, such as headers, are skipped. */
+/**
+ * Reads a CSV with a time column (seconds, or a thousandth, millionth or billionth of one), then x, y, z.
+ * Rows that aren't numbers, such as headers, are skipped. In files split by semicolons or tabs, a comma is a decimal point.
+ */
 export function parseCsv(text: string): Sample[] {
+  const commaSplits = !/[;\t]/.test(text)
   const rows = text
+    .replaceAll('"', '')
     .split(/\r?\n/)
-    .map((line) => line.split(/[,;\t]/).slice(0, 4).map((cell) => (cell.trim() === '' ? NaN : Number(cell))))
+    .map((line) => (commaSplits ? line.split(',') : line.replaceAll(',', '.').split(/[;\t]/)))
+    .map((cells) => cells.slice(0, 4).map((cell) => (cell.trim() === '' ? NaN : Number(cell))))
     .filter((row) => row.length === 4 && row.every(Number.isFinite)) as Sample[]
   if (rows.length < 50) throw new Error('This file needs at least 50 rows of time, x, y, z. Export the raw acceleration and try again.')
   const step = (rows[rows.length - 1][0] - rows[0][0]) / (rows.length - 1)
-  const unit = step > 1 ? 1000 : 1 // phones sample every 5 to 20 ms, so a step above 1 means milliseconds
+  // Phones sample every 5 to 20 ms, so a step above 1 can't be seconds
+  const unit = step > 1e6 ? 1e9 : step > 1e3 ? 1e6 : step > 1 ? 1e3 : 1
   return rows.map(([t, x, y, z]) => [t / unit, x, y, z])
 }
 
@@ -69,16 +79,27 @@ export function analyzeTap(samples: Sample[]): TapResult {
   const n = 2 ** Math.ceil(Math.log2(Math.max(4096, motion.length)))
   const { re, im } = fft({ re: [...motion, ...new Array<number>(n - motion.length).fill(0)], im: new Array<number>(n).fill(0) })
   const df = rate / n
-  const last = Math.floor(Math.min(25, rate / 2 - 1) / df)
+  const last = n / 2 // half the sample rate, the end of the spectrum
   const size = re.slice(0, last + 1).map((r, i) => Math.hypot(r, im[i]))
   const first = Math.ceil(0.5 / df) // below 0.5 Hz is drift of the sensor
   let k = first
   for (let i = first; i <= last; i++) if (size[i] > size[k]) k = i
   const frequencyHz = k * df
+  const highestHz = rate / 2.5 // needs 2.5 readings per swing. Faster than rate / 2 is invisible here: it shows up as a slower frequency
+  if (frequencyHz > highestHz)
+    throw new Error(
+      `The model sways too fast for this recording, which can follow up to ${highestHz.toFixed(0)} Hz. Use taller or thinner columns, or a faster sensor app.`,
+    )
+  if (k === first) throw new Error('The strongest motion was a slow drift, not a sway. Tape the phone down, clamp the base and try again.')
 
-  // One peak per cycle: the largest reading in each period after the tap, until it sinks into the sensor's noise
-  const period = rate / frequencyHz
-  const noise = Math.max(...rest.map((v) => Math.abs(v - offset)))
+  // One peak per cycle: the largest reading in each period after the tap, until it sinks into the sensor's noise.
+  // With few readings per swing the top is easily missed, so then one peak covers several cycles, at least 6 readings.
+  const cycles = Math.ceil((6 * frequencyHz) / rate)
+  const period = (cycles * rate) / frequencyHz
+  // Noise is the largest reading while the model is still: before the tap or at the end, whichever is quieter
+  const before = even.slice(0, Math.max(0, tap - Math.round(rate / 10)))
+  const level = before.reduce((sum, v) => sum + v, 0) / before.length
+  const noise = Math.min(peak(rest.map((v) => v - offset)), before.length > rate / 5 ? peak(before.map((v) => v - level)) : Infinity)
   const peaks: number[] = []
   for (let c = 0; (c + 1) * period < motion.length && peaks.length < 20; c++) {
     const top = Math.max(...motion.slice(Math.round(c * period), Math.round((c + 1) * period)))
@@ -90,12 +111,14 @@ export function analyzeTap(samples: Sample[]): TapResult {
   const mean = peaks.reduce((a, b) => a + b, 0) / peaks.length
   const slope =
     peaks.reduce((sum, p, i) => sum + (i - mid) * (p - mean), 0) / peaks.reduce((sum, _, i) => sum + (i - mid) ** 2, 0)
-  const decrement = Math.max(0, -slope)
+  const decrement = Math.max(0, -slope / cycles)
 
   return {
     frequencyHz,
     damping: decrement / Math.sqrt(4 * Math.PI ** 2 + decrement ** 2),
-    cycles: peaks.length,
+    cycles: peaks.length * cycles,
+    sampleRateHz: rate,
+    highestHz,
     time: motion.map((_, i) => i / rate),
     motion,
     spectrum: { frequency: size.map((_, i) => i * df), size: size.map((v) => v / size[k]) },

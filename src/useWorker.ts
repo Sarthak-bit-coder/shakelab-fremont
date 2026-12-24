@@ -18,7 +18,8 @@ export function useWorker<J extends keyof Jobs>(job: J, input: Parameters<Jobs[J
       worker?.terminate()
     }
   }, [job, input])
-  return { result: done?.result ?? null, busy: done?.input !== input, failed: done?.failed ?? false }
+  const busy = done?.input !== input
+  return { result: done?.result ?? null, busy, failed: !busy && !!done?.failed }
 }
 
 export const waiting = (failed: boolean) =>

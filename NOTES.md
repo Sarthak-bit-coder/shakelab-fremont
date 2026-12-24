@@ -149,3 +149,23 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 - The stress test stops at 10 times the recording. A linear model says nothing useful beyond that.
 
 **Checked:** 59 tests; every material and fix in the production build; hand calculation for the column stiffness; automated accessibility check at 1280 and 375 px.
+
+## Audit, random-input tests and polish (December 23, 2026)
+
+**Found and fixed**
+- Phone Lab only looked below 25 Hz, so a stiffer model got a confident wrong answer. In 1,500 made-up taps from 1 to 40 Hz, 305 frequencies were off by more than 3%; now none are. Six damping values are still far off, mostly where a strong second mode is mixed in.
+- A recording can follow a sway only up to its sample rate divided by 2.5. Faster models now get an error, and Phone Lab warns when the prediction is above 24 Hz, the limit at 60 readings a second. A model faster than half the sample rate can still look like a slower one, and no analysis can detect that from the recording.
+- CSV files with decimal commas, quotes, or times in microseconds or nanoseconds are now read correctly. Files over 5 MB are refused, because they froze the page.
+- The stress test could briefly show old drifts with new settings. Its numbers are now hidden until the new ones arrive.
+- Bars reach the full warning color at the chosen material's serious drift, not always at 1.5%.
+
+**Security**
+- The published page has a content security policy: it runs only its own code and connects only to its own site.
+- The workflow builds in a job that can't publish, and publishes in a job that runs no npm packages.
+- `npm audit` found no known vulnerabilities on December 22, 2026.
+
+**Decisions**
+- Random tests use a fixed seed, so a publish can't fail by chance. `SEED=123 npx vitest run properties` looks for new cases.
+- In fast-check 5, `assert` returns a promise. Without `await` a failing property looks like a pass.
+
+**Checked:** 70 tests; each fix above in the production build; saved results unchanged after running both tools again.

@@ -33,7 +33,7 @@ Each floor is a mass, and each story is a spring. Newton's second law for all fl
 
 ## How I checked it
 
-59 automated tests compare the code with known answers. I also gave the model the 1989 basement motion of the Palo Alto VA Hospital and compared its roof prediction with the real recording. In one direction it did clearly better than a simple guess (62% error against 83%). In the other it did not (84% against 81%). It underestimates the peak in both. The site shows these misses.
+70 automated tests compare the code with known answers. I also gave the model the 1989 basement motion of the Palo Alto VA Hospital and compared its roof prediction with the real recording. In one direction it did clearly better than a simple guess (62% error against 83%). In the other it did not (84% against 81%). It underestimates the peak in both. The site shows these misses.
 
 [Physical model: add your real Phone Lab trials here, or delete this line.]
 

@@ -27,7 +27,7 @@ export function Stress({ settings, change, comparison: { result, busy, failed } 
   const { levels, label } = MATERIALS[material]
 
   // A new building or recording starts the test again
-  useEffect(() => setStep(0), [result, option])
+  useEffect(() => setStep(0), [settings, option])
   useEffect(() => {
     if (step === 0 || step === STEPS) return
     const next = setTimeout(() => setStep(step + 1), STEP_MS)
@@ -60,14 +60,24 @@ export function Stress({ settings, change, comparison: { result, busy, failed } 
       {!at1x || !first ? (
         <p>{waiting(failed)}</p>
       ) : (
-        <div className={busy ? 'busy' : ''} aria-busy={busy}>
+        // While busy, the old drifts don't belong to the new settings, so the numbers are hidden
+        <div className={busy ? 'stale' : ''}>
           <div className="actions">
-            <button type="button" disabled={busy || (step > 0 && step < STEPS)} onClick={() => setStep(wantsMotion() ? 1 : STEPS)}>
+            <button type="button" disabled={step > 0 && step < STEPS} onClick={() => setStep(wantsMotion() ? 1 : STEPS)}>
               {step === STEPS ? 'Run it again' : 'Run the stress test'}
             </button>
             <p className="strength">
               <strong>{strength.toFixed(1)}×</strong> the {place(record)} recording, peak {(record.pga_g * strength).toFixed(2)} g
             </p>
+          </div>
+          <div className="climb marks" aria-hidden="true">
+            <span>
+              {levels.map((l, i) => (
+                <i key={l} style={{ left: `${(l / end) * 100}%` }}>
+                  {LEVEL_NAMES[i].split(' ')[0]}
+                </i>
+              ))}
+            </span>
           </div>
           <ol className="climb">
             {at1x
@@ -75,7 +85,7 @@ export function Stress({ settings, change, comparison: { result, busy, failed } 
                 <li key={i}>
                   <span>Story {i + 1}</span>
                   <span className="track" aria-hidden="true">
-                    <span className="bar" style={{ transform: `scaleX(${Math.min(1, (d * strength) / end)})`, background: driftColor(d * strength) }} />
+                    <span className="bar" style={{ transform: `scaleX(${Math.min(1, (d * strength) / end)})`, background: driftColor(d * strength, levels[TARGET]) }} />
                     {levels.map((l) => (
                       <i key={l} style={{ left: `${(l / end) * 100}%` }} />
                     ))}
@@ -105,7 +115,6 @@ export function Stress({ settings, change, comparison: { result, busy, failed } 
                       {percent(l, 1)} drift, {LEVEL_NAMES[i]}
                     </th>
                   ))}
-                  <th scope="col">First story to get there</th>
                 </tr>
               </thead>
               <tbody>
@@ -117,7 +126,6 @@ export function Stress({ settings, change, comparison: { result, busy, failed } 
                       {reach.map((x, i) => (
                         <td key={i}>{times(x.scale * scale)}</td>
                       ))}
-                      <td>Story {reach[0].story}</td>
                     </tr>
                   )
                 })}

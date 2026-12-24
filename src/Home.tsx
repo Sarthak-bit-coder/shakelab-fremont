@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePlayback, wantsMotion } from './playback.ts'
 import { runBuilding, sceneAt } from './run.ts'
 import { percent } from './settings.ts'
-import { DEFAULTS } from './sim/config.ts'
+import { DEFAULTS, MATERIALS } from './sim/config.ts'
 import type { GroundRecord } from './sim/simulate.ts'
 import { drawStage } from './stage.ts'
 
@@ -21,7 +21,7 @@ export function Home({ record }: { record: GroundRecord }) {
       time.current = t
       const widest = Math.max(walls.maxSway, parking.maxSway) // one exaggeration for both, so they can be compared
       pair.current!.querySelectorAll('canvas').forEach((canvas, i) => {
-        zoom.current!.textContent = `${drawStage(canvas, sceneAt([walls, parking][i], t, widest))}×`
+        zoom.current!.textContent = `${drawStage(canvas, sceneAt([walls, parking][i], t, MATERIALS.standard.levels[1], widest))}×`
       })
     },
     [walls, parking],

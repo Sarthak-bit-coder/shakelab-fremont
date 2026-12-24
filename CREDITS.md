@@ -21,5 +21,6 @@
 | Barlow (@fontsource/barlow) | OFL-1.1 | Typeface |
 | Vite, @vitejs/plugin-react | MIT | Build |
 | Vitest | MIT | Tests |
+| fast-check | MIT | Random inputs in tests |
 | TypeScript | Apache-2.0 | Language |
 | @types/node, @types/react, @types/react-dom | MIT | Type definitions |

@@ -8,6 +8,7 @@ export interface Scene {
   damper: number | null // m, sway of the roof damper
   peakDrift: number[] // highest drift ratio so far, per story
   maxSway: number // m, largest sway in the whole run: sets the exaggeration
+  serious: number // drift ratio drawn in the full warning color
   soft: boolean
   fix: Fix
 }
@@ -17,11 +18,10 @@ const STEEL = '#5b7f8c'
 const GRID = '#d3dfe0'
 const CALM = [205, 220, 224]
 const WARN = [200, 58, 22]
-const FULL_COLOR_DRIFT = 0.015
 
-/** Calm blue-grey at no drift, the warning color at 1.5% and above. */
-export function driftColor(drift: number): string {
-  const t = Math.min(1, Math.abs(drift) / FULL_COLOR_DRIFT)
+/** Calm blue-grey at no drift, the warning color at the material's serious-damage drift and above. */
+export function driftColor(drift: number, serious: number): string {
+  const t = Math.min(1, Math.abs(drift) / serious)
   return `rgb(${CALM.map((c, i) => Math.round(c + (WARN[i] - c) * t)).join(' ')})`
 }
 
@@ -91,7 +91,7 @@ export function drawStage(canvas: HTMLCanvasElement, s: Scene): number {
       ctx.moveTo(x0 + offset, y0)
       ctx.bezierCurveTo(x0 + offset, y0 - bend, x1 + offset, y1 + bend, x1 + offset, y1)
     }
-    ctx.fillStyle = driftColor(s.peakDrift[i - 1])
+    ctx.fillStyle = driftColor(s.peakDrift[i - 1], s.serious)
     ctx.beginPath()
     ctx.moveTo(x0 - half, y0)
     ctx.bezierCurveTo(x0 - half, y0 - bend, x1 - half, y1 + bend, x1 - half, y1)
