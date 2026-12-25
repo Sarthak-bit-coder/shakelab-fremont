@@ -24,7 +24,6 @@ ShakeLab Fremont shakes a model building with real ground motion that USGS recor
 - Strengthening the first floor brought it back to 0.35%. A roof damper only reached 0.80%.
 - Across 14 recordings, the stronger floor cut drift by a median of 62%, and the damper by 18%. The stronger floor won on all 14.
 - Base isolation cut it by 81%, but the building then slides on its base, up to 28 cm in the worst recording.
-
 - With wood, steel and concrete values, the stronger floor still beat the damper on 13, 13 and 14 of 14 recordings.
 
 ## The science
@@ -33,9 +32,9 @@ Each floor is a mass, and each story is a spring. Newton's second law for all fl
 
 ## How I checked it
 
-70 automated tests compare the code with known answers. I also gave the model the 1989 basement motion of the Palo Alto VA Hospital and compared its roof prediction with the real recording. In one direction it did clearly better than a simple guess (62% error against 83%). In the other it did not (84% against 81%). It underestimates the peak in both. The site shows these misses.
+71 automated tests compare the code with known answers. I also gave the model the 1989 basement motion of the Palo Alto VA Hospital and compared its roof prediction with the real recording. In one direction it did clearly better than a simple guess (62% error against 83%). In the other it did not (84% against 81%). It underestimates the peak in both. The site shows these misses.
 
-[Physical model: add your real Phone Lab trials here, or delete this line.]
+Phone Lab finds the known frequency of made-up test signals within 1%. I have not done trials with a physical model yet.
 
 ## Challenges
 
@@ -60,6 +59,6 @@ Let the springs yield, so the model can show damage. Test it on a second earthqu
 
 ## Built with
 
-TypeScript, React, Vite, uPlot, KaTeX, Canvas 2D, Web Workers, Vitest, GitHub Pages, USGS strong-motion data
+TypeScript, React, Vite, uPlot, KaTeX, Canvas 2D, Web Workers, Vitest, GitHub Pages, USGS strong-motion data. For the video: Playwright, Blender, FFmpeg, Chatterbox
 
-**AI disclosure:** Claude Code (Anthropic) helped write the code, the text and this draft.
+**AI disclosure:** Claude Code (Anthropic) helped write the code, the text, this draft and the video. The video's narration is a computer-generated voice (Chatterbox).

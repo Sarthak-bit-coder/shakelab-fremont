@@ -12,6 +12,16 @@ Fremont sits on the Hayward Fault. USGS reports a 33% chance of a magnitude 6.7 
 
 **Question:** how much does a soft first story concentrate drift, and which fix reduces it most: a stronger first floor, a damper on the roof, or base isolation?
 
+## What you can do
+
+- **Shake it:** switch on a soft first story, pick a fix, a material and a recording, and watch the drift in each story.
+- **Stress test:** turn the shaking up until a story reaches serious drift.
+- **Compare fixes:** see peak drift, base shear and roof acceleration for every option side by side.
+- **Checks:** see how the model did against a real hospital, or test it yourself with a phone and a small model.
+- **Learn:** the Fremont facts, the equations and a 40-minute lesson for teachers.
+
+![Shake it: the soft first story has 1.03% drift, and the stories above it have 0.23% and 0.13%](docs/screenshots/2-shake-desktop.png)
+
 ## Results
 
 Drift is how far a story leans, divided by its height. These are peak first-story drifts for the standard 3-story building.
@@ -23,6 +33,8 @@ Drift is how far a story leans, divided by its height. These are peak first-stor
 | Stronger first floor | 0.35% | 62% less |
 | Roof damper | 0.80% | 18% less |
 | Base isolation | 0.11% | 81% less |
+
+![Compare fixes: peak drift in each story for every option](docs/screenshots/3-compare-desktop.png)
 
 - The stronger first floor beat the roof damper on 14 of 14 records.
 - Base isolation was lowest on 12 of 14, but the base slides up to 28 cm (Sunnyvale) and needs that much room.
@@ -86,4 +98,6 @@ npm run build        # static site in dist/
 
 Pushing to `main` runs the tests and publishes the site to GitHub Pages (`.github/workflows/pages.yml`). To use Vercel instead, import the repository there and keep its Vite defaults.
 
-Sources, libraries and the AI disclosure are in [CREDITS.md](CREDITS.md). Progress and decisions are in [NOTES.md](NOTES.md).
+The scripts that make the demo video are in `video/src/`. [NOTES.md](NOTES.md) lists the steps.
+
+Claude Code (Anthropic) helped write the code, the documentation and the video. The sources, libraries and full AI disclosure are in [CREDITS.md](CREDITS.md). Progress and decisions are in [NOTES.md](NOTES.md).

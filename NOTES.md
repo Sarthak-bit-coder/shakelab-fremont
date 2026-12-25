@@ -179,6 +179,8 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 
 **Fixed:** at 375 px, the page became 533 px wide once a trial was in the table, because the hidden "Remove" heading stuck out of the scrolling table.
 
+**December 25:** all screenshots were retaken with the "Checks" menu. The README now shows three of them.
+
 ## Demo video (December 25, 2026)
 
 The video is 1:53 long, 1920 x 1080, with narration and captions. Its scripts are in `video/src/`. The video itself is not in git.
