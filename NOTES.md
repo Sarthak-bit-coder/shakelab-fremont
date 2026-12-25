@@ -177,4 +177,4 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 
 **Checked:** 71 tests, the production build, and the copy button in a browser at 1280 and 375 px, including when copying is blocked.
 
-**Open:** at 375 px, the page becomes 533 px wide once a trial is in the table. The hidden "Remove" heading sticks out of the scrolling table.
+**Fixed:** at 375 px, the page became 533 px wide once a trial was in the table, because the hidden "Remove" heading stuck out of the scrolling table.

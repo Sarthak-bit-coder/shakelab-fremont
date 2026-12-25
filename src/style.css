@@ -470,6 +470,7 @@ legend {
 
 /* Tables, small charts and reading sections */
 .scroll {
+  position: relative; /* keeps hidden labels inside the scrolling table */
   overflow-x: auto;
   margin-block: 1.25rem;
 }
