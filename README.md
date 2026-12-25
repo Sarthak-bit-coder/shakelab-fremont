@@ -4,6 +4,8 @@ A free earthquake lab in the browser. It shakes a model apartment building with 
 
 **Try it:** https://sarthak-bit-coder.github.io/shakelab-fremont/
 
+**Watch the demo (under 2 minutes):** https://youtu.be/mMCciHghias
+
 ![First screen: two buildings in the same shaking, one with walls and one with parking on the first floor](docs/screenshots/1-home-desktop.png)
 
 ## Problem

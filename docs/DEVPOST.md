@@ -61,4 +61,6 @@ Let the springs yield, so the model can show damage. Test it on a second earthqu
 
 TypeScript, React, Vite, uPlot, KaTeX, Canvas 2D, Web Workers, Vitest, GitHub Pages, USGS strong-motion data. For the video: Playwright, Blender, FFmpeg, Chatterbox
 
+**Video demo:** https://youtu.be/mMCciHghias
+
 **AI disclosure:** Claude Code (Anthropic) helped write the code, the text, this draft and the video. The video's narration is a computer-generated voice (Chatterbox).
