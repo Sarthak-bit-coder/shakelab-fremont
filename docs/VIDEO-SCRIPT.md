@@ -10,6 +10,6 @@ Record the screen at 1280 px wide or more. Read the lines in your own voice, and
 | 0:50 | Click each fix | "I tested three fixes. A roof damper brings it to 0.80%. A stronger first floor brings it to 0.35%. Base isolation gets 0.11%, but the whole building has to slide." |
 | 1:08 | "Compare fixes" bars | "Across 14 recordings, the stronger first floor beat the damper every time. So fix the first floor, not the roof." |
 | 1:20 | "How it works", under "Learn" | "Each floor is a mass and each story is a spring. The code solves Newton's second law 200 times for every second of shaking." |
-| 1:32 | "Proof" in the menu, then the 212° plot | "I checked it against a real hospital with sensors in its basement and on its roof. It gets the rhythm about right but underestimates the peak, and the site says so." |
+| 1:32 | "Checks" in the menu, then the 212° plot | "I checked it against a real hospital with sensors in its basement and on its roof. It gets the rhythm about right but underestimates the peak, and the site says so." |
 | 1:47 | [Your physical model with the phone, if you did the trials. Otherwise "Phone Lab" and "Try a made-up signal".] | "You can test the math yourself by taping a phone to a small model." |
 | 1:55 | First screen | "ShakeLab Fremont. It's free, and it runs in your browser." |

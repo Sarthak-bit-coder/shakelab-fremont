@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 const MENU: [label: string, sections: [id: string, name: string][]][] = [
   ['Experiment', [['shake', 'Shake it'], ['stress', 'Stress test']]],
   ['Compare fixes', [['compare', 'Compare fixes']]],
-  ['Proof', [['check', 'Is it right?'], ['phone', 'Phone Lab']]],
+  ['Checks', [['check', 'Is it right?'], ['phone', 'Phone Lab']]],
   ['Learn', [['fremont', 'In Fremont'], ['how', 'How it works'], ['teachers', 'For teachers']]],
 ]
 const SECTIONS = MENU.flatMap(([, sections]) => sections)
