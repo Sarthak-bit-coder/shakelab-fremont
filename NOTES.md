@@ -178,3 +178,28 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 **Checked:** 71 tests, the production build, and the copy button in a browser at 1280 and 375 px, including when copying is blocked.
 
 **Fixed:** at 375 px, the page became 533 px wide once a trial was in the table, because the hidden "Remove" heading stuck out of the scrolling table.
+
+## Demo video (December 25, 2026)
+
+The video is 1:53 long, 1920 x 1080, with narration and captions. Its scripts are in `video/src/`. The video itself is not in git.
+
+**To make it again** (needs FFmpeg, Blender, and Python with `chatterbox-tts`):
+
+1. `npm run build`
+2. `node video/src/script.ts` writes the narration.
+3. `node video/src/voice.ts <python> <model folder>` records it. Your own recordings in `video/voice/01.wav` to `10.wav` are used instead if they exist.
+4. `node video/src/export-motion.ts`, then `blender -b -P video/src/intro_blender.py` for the 3D intro.
+5. `node video/src/capture.ts` films the app.
+6. `node video/src/build.ts` joins everything into `video/out/`.
+
+**Decisions**
+- The app is filmed one picture at a time with its clock stopped, so the footage is smooth and repeatable.
+- The narration takes its numbers from `results/` and the site's own text, not typed by hand.
+- The footage uses the recording at normal strength, so the label says "as recorded", not "scaled".
+- The first voice said "FREM-ont". The voice now reads the spelling "Freemont"; the captions keep "Fremont".
+
+**Challenges**
+- FFmpeg crashed on the site's font files, so the labels use Arial.
+- FFmpeg got stuck joining picture and sound in one step. Making them separately fixed it.
+
+**Checked:** length, size and sound with ffprobe; a still from every scene; the spoken words with Windows' speech recognizer.

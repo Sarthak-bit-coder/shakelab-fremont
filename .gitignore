@@ -3,3 +3,7 @@ dist/
 *.local
 .env*
 .playwright-mcp/
+
+# demo video: only the scripts are kept
+video/out/
+video/voice/

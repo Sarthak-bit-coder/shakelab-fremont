@@ -24,3 +24,8 @@
 | fast-check | MIT | Random inputs in tests |
 | TypeScript | Apache-2.0 | Language |
 | @types/node, @types/react, @types/react-dom | MIT | Type definitions |
+| @playwright/test | Apache-2.0 | Films the app for the demo video |
+
+**Demo video**
+
+The narration is a computer-generated voice: the built-in voice of [Chatterbox Turbo](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT). Claude Code helped write the narration and the scripts that make the video. [Blender](https://www.blender.org) (GPL) rendered the 3D intro, and [FFmpeg](https://ffmpeg.org) (GPL build) joined the pictures and sound. The labels use Arial. None of these tools is part of the site.
