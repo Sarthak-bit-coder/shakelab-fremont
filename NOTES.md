@@ -169,3 +169,12 @@ The data now keeps every sample of the USGS files (200 per second) instead of av
 - In fast-check 5, `assert` returns a promise. Without `await` a failing property looks like a pass.
 
 **Checked:** 70 tests; each fix above in the production build; saved results unchanged after running both tools again.
+
+## December 24 to 25: final fixes
+
+- The menu group "Proof" is now "Checks", because the hospital comparison is a check, not proof.
+- Phone Lab can copy the table of trials as CSV, with the measurements behind each prediction. Reloading the page clears the trials, so copy them first.
+
+**Checked:** 71 tests, the production build, and the copy button in a browser at 1280 and 375 px, including when copying is blocked.
+
+**Open:** at 375 px, the page becomes 533 px wide once a trial is in the table. The hidden "Remove" heading sticks out of the scrolling table.

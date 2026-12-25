@@ -4,6 +4,7 @@ import { Plot, type Line } from './Plot.tsx'
 import { percent } from './settings.ts'
 import { MODEL_MATERIALS, type ModelMaterial } from './sim/config.ts'
 import { analyzeTap, columnStiffness, parseCsv, predictFrequency, pullStiffness, storyStiffness, testSignal, type Sample, type TapResult } from './sim/phone.ts'
+import { trialsCsv, type Kind, type Trial } from './trials.ts'
 
 const SECONDS = 10
 const MOST_BYTES = 5e6 // a 10-minute recording. Much bigger files freeze the page
@@ -11,12 +12,6 @@ const LINE: Line[] = [{ label: 'Acceleration (m/s²)', stroke: '#12303a' }]
 const SPECTRUM: Line[] = [{ label: 'Strength (1 = strongest)', stroke: '#12303a' }]
 const PHONE_LIMIT = 24 // Hz, at 60 readings a second and 2.5 readings per swing
 const TEST = { frequencyHz: 4.7, damping: 0.03 }
-type Kind = 'regular' | 'soft'
-interface Trial {
-  kind: Kind
-  frequencyHz: number
-  damping: number
-}
 interface Reading extends TapResult {
   test: boolean
 }
@@ -47,6 +42,7 @@ export function PhoneLab() {
   const [reading, setReading] = useState<Reading | null>(null)
   const [left, setLeft] = useState(0) // s of recording left
   const [problem, setProblem] = useState('')
+  const [copied, setCopied] = useState<{ trials: Trial[]; message: string }>()
   const file = useRef<HTMLInputElement>(null)
 
   const analyze = (samples: Sample[], test: boolean) => {
@@ -54,7 +50,7 @@ export function PhoneLab() {
       const result = analyzeTap(samples)
       setReading({ ...result, test })
       setProblem('')
-      if (!test) setTrials((t) => [...t, { kind, frequencyHz: result.frequencyHz, damping: result.damping }])
+      if (!test) setTrials((t) => [...t, { kind, frequencyHz: result.frequencyHz, damping: result.damping, sampleRateHz: result.sampleRateHz }])
     } catch (error) {
       setReading(null)
       setProblem((error as Error).message)
@@ -126,6 +122,16 @@ export function PhoneLab() {
   const designed = { regular: design('regular'), soft: design('soft') }
   const fastest = Math.max(...Object.values(predicted).map((f) => f ?? 0), ...Object.values(designed).map((f) => f ?? 0))
   const [regularMm, softMm] = [number('regular'), number('soft')]
+
+  const copy = async () => {
+    let message = `Copied ${trials.length} ${trials.length === 1 ? 'trial' : 'trials'}.`
+    try {
+      await navigator.clipboard.writeText(trialsCsv(trials, predicted, measured))
+    } catch {
+      message = 'Your browser didn’t allow copying. Take a screenshot of the table instead.'
+    }
+    setCopied({ trials, message })
+  }
 
   return (
     <section id="phone">
@@ -257,43 +263,51 @@ export function PhoneLab() {
       {trials.length === 0 ? (
         <p>No trials yet. Record a tap or upload a CSV to add the first one. Aim for five with each model.</p>
       ) : (
-        <div className="scroll" tabIndex={0} role="group" aria-label="Table of your trials">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Trial</th>
-                <th scope="col">Measured</th>
-                <th scope="col">Predicted</th>
-                <th scope="col">Prediction is off by</th>
-                <th scope="col">Damping</th>
-                <th scope="col">
-                  <span className="hidden">Remove</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {trials.map((t, i) => {
-                const p = predicted[t.kind]
-                return (
-                  <tr key={i}>
-                    <th scope="row">
-                      {i + 1}, {t.kind}
-                    </th>
-                    <td>{t.frequencyHz.toFixed(2)} Hz</td>
-                    <td>{p ? `${p.toFixed(2)} Hz` : 'Needs measurements'}</td>
-                    <td>{p ? `${p >= t.frequencyHz ? '+' : '−'}${percent(Math.abs(p / t.frequencyHz - 1), 0)}` : ''}</td>
-                    <td>{percent(t.damping, 1)}</td>
-                    <td>
-                      <button type="button" className="quiet" aria-label={`Remove trial ${i + 1}`} onClick={() => setTrials((all) => all.filter((_, j) => j !== i))}>
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="scroll" tabIndex={0} role="group" aria-label="Table of your trials">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Trial</th>
+                  <th scope="col">Measured</th>
+                  <th scope="col">Predicted</th>
+                  <th scope="col">Prediction is off by</th>
+                  <th scope="col">Damping</th>
+                  <th scope="col">
+                    <span className="hidden">Remove</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {trials.map((t, i) => {
+                  const p = predicted[t.kind]
+                  return (
+                    <tr key={i}>
+                      <th scope="row">
+                        {i + 1}, {t.kind}
+                      </th>
+                      <td>{t.frequencyHz.toFixed(2)} Hz</td>
+                      <td>{p ? `${p.toFixed(2)} Hz` : 'Needs measurements'}</td>
+                      <td>{p ? `${p >= t.frequencyHz ? '+' : '−'}${percent(Math.abs(p / t.frequencyHz - 1), 0)}` : ''}</td>
+                      <td>{percent(t.damping, 1)}</td>
+                      <td>
+                        <button type="button" className="quiet" aria-label={`Remove trial ${i + 1}`} onClick={() => setTrials((all) => all.filter((_, j) => j !== i))}>
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="actions">
+            <button type="button" className="quiet" onClick={copy}>
+              Copy results as CSV
+            </button>
+            <p role="status">{copied?.trials === trials && copied.message}</p>
+          </div>
+        </>
       )}
       <p>
         The prediction uses the same solver as the building. It counts each floor as one weight and each story as one spring, so column weight and
